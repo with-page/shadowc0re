@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>✦별무리 농장✦</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <!-- 한글 레트로 도트 웹폰트 (Galmuri11 & Galmuri9) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+  <script>try{var _h=new Date().getHours(),_n=(_h>=19||_h<6),_p=_n?'night':'day',_t=JSON.parse(localStorage.getItem('shasha_theme_v2')||'null');if((_t&&_t.period===_p)?_t.mode==='dark':_n)document.documentElement.classList.add('dark');}catch(e){}</script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="px-3 sm:px-5 md:px-6 pb-8">
+
+  <!-- 배경 눈꽃 & 별 파티클 컨테이너 -->
+  <div id="particle-layer" aria-hidden="true"></div>
+
+    <!-- 설정(톱니) 버튼 + 메뉴 -->
+    <button id="settings-btn" type="button" onclick="toggleSettingsMenu(event)" title="설정" aria-label="설정" class="fixed top-4 right-4 z-40 w-8 h-8 rounded-full flex items-center justify-center text-lg text-[#8f95bd] hover:text-[#5a649e] opacity-60 hover:opacity-100 transition-opacity cursor-pointer select-none">⚙️</button>
+    <div id="settings-menu" class="hidden fixed top-14 right-4 z-40 w-48 rounded-2xl bg-white border-2 border-[#dfe4fb] shadow-lg p-1.5">
+      <button type="button" id="settings-admin-item" onclick="settingsAction(openAdminModal)" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-[#555c91] hover:bg-[#f2f4ff] cursor-pointer">♡ 관리자 모드</button>
+      <button type="button" id="settings-theme-item" onclick="settingsAction(toggleTheme)" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-[#555c91] hover:bg-[#f2f4ff] cursor-pointer">🌙 다크모드</button>
+      <button type="button" onclick="settingsAction(openTutorial)" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-[#555c91] hover:bg-[#f2f4ff] cursor-pointer">📖 가이드</button>
+      <button type="button" onclick="settingsAction(switchBgmTrack)" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-[#555c91] hover:bg-[#f2f4ff] cursor-pointer">🎼 BGM 곡 바꾸기</button>
+    </div>
+
+  <!-- 토스트 알림 컨테이너 -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[90] flex flex-col items-center gap-2 pointer-events-none w-11/12 max-w-md"></div>
+
+  <!-- =========================================================
+       1. 첫 입장 닉네임 설정 모달 (파스텔 라운드 도트 디자인)
+  ========================================================== -->
+  <div id="welcome-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#3f4675]/45 backdrop-blur-sm p-4">
+    <div class="pastel-card w-full max-w-md p-6 sm:p-8 text-center relative overflow-hidden">
+      <!-- 모서리 ✦ 별 장식 -->
+      <span class="absolute top-3.5 left-4 text-sm text-[#a9b8f5] select-none">✦</span>
+      <span class="absolute top-3.5 right-4 text-sm text-[#eab4d8] select-none">✦</span>
+      <span class="absolute bottom-3.5 left-4 text-sm text-[#eab4d8] select-none">✦</span>
+      <span class="absolute bottom-3.5 right-4 text-sm text-[#a9b8f5] select-none">✦</span>
+
+      <!-- 상단 리본 배지 -->
+      <div class="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-gradient-to-r from-[#eef5ff] via-[#f7f0ff] to-[#fff0f8] border-2 border-[#c7d4ff] text-xs font-bold text-[#6876c9] shadow-sm mb-4">
+        <span>✦</span>
+        <span>SHADOWCORE STAR FARM</span>
+        <span>✦</span>
+      </div>
+
+      <!-- 중앙 원형 글로우 엠블럼 -->
+      <div class="w-20 h-20 sm:w-[88px] sm:h-[88px] mx-auto mb-3 rounded-full bg-gradient-to-br from-[#e2f2ff] via-[#f4eaff] to-[#ffe6f5] border-[3px] border-[#b8c8ff] shadow-[0_6px_18px_rgba(169,184,245,0.45)] flex items-center justify-center text-4xl sm:text-5xl box-float select-none">
+        🌟
+      </div>
+
+      <!-- 두 줄 입체 파스텔 타이틀 -->
+      <div class="mb-2">
+        <div class="text-sm sm:text-base font-bold text-[#7c89d6] tracking-wide mb-0.5">
+          [섀도우코어]
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold text-[#44476a]" style="text-shadow: 0 2px 0 #dce3ff, 0 4px 10px rgba(169, 184, 245, 0.45);">
+          섀도우코어 별무리 농장
+        </h1>
+      </div>
+
+      <!-- 별 구분선 -->
+      <div class="text-xs sm:text-sm font-bold text-[#b89cd9] tracking-widest my-2.5 select-none">
+        ✧ ✦ ✧
+      </div>
+
+      <p class="text-xs text-[#7a7fa3] mb-4">
+        별빛이 머무는 섀도우코어 별무리에 오신 것을 환영합니다
+      </p>
+
+      <!-- 닉네임 입력 영역 -->
+      <div class="bg-gradient-to-b from-[#f6f8ff] to-[#fcf6ff] border-2 border-[#dce3ff] rounded-3xl p-4 sm:p-5 mb-5 shadow-inner">
+        <label for="nickname-input" class="block text-sm sm:text-base font-bold text-[#565d91] mb-3">
+          ✦ 용사님의 닉네임을 입력해주세요 ✦
+        </label>
+        <input
+          id="nickname-input"
+          type="text"
+          maxlength="16"
+          placeholder="예: zl존 파워 전사"
+          class="w-full px-5 py-3 rounded-full bg-white border-[2.5px] border-[#b8c8ff] text-center text-base font-bold text-[#44476a] placeholder-[#b2b8db] focus:outline-none focus:border-[#8fa5f7] shadow-sm"
+        />
+        <label for="farm-petname-input" class="block text-xs font-bold text-[#6876a8] mt-4 mb-2">🐾 함께할 펫의 이름도 지어주세요</label>
+        <input id="farm-petname-input" type="text" maxlength="12" placeholder="예: 별콩이" class="w-full px-5 py-2.5 rounded-full bg-white border-2 border-[#d8c9f4] text-center text-sm font-bold text-[#44476a] placeholder-[#b2b8db] focus:outline-none focus:border-[#a99be8] shadow-sm" />
+      </div>
+
+      <button
+        type="button"
+        onclick="confirmNickname()"
+        class="pill-btn w-full py-3.5 px-6 bg-gradient-to-r from-[#8cc8ff] via-[#b8b5ff] to-[#f4a7d6] text-white font-bold text-base shadow-[0_5px_0_#9ba8e8]"
+      >
+        ✦ 별무리 농장 입장하기 ✦
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       메인 레이아웃 컨테이너
+  ========================================================== -->
+  <div class="relative z-10 max-w-7xl mx-auto">
+
+    <!-- 상단 헤더 & BGM / 메뉴 바 -->
+    <nav class="lg:hidden fixed top-2 left-1/2 -translate-x-1/2 w-[calc(100%-20px)] max-w-md z-40 nav-away bg-white/95 backdrop-blur-md border-2 border-[#d5deff] rounded-full px-2 py-2 mobile-top-nav shadow-[0_4px_20px_rgba(135,148,212,0.22)]">
+    <div class="w-full grid grid-cols-2 gap-1.5 text-[11px] sm:text-xs font-bold">
+      <button id="nav-switch-btn" type="button" onclick="showShopView(true)" class="min-w-0 py-2.5 px-1.5 rounded-full bg-[#eef5ff] text-[#4e5ea8] border border-[#c7d4ff] flex items-center justify-center gap-1 active:scale-95 transition-transform">
+        <span id="nav-switch-icon">🎁</span>
+        <span id="nav-switch-label">비밀상점</span>
+      </button>
+      <button type="button" onclick="openBagModal()" class="min-w-0 py-2.5 px-1.5 rounded-full bg-gradient-to-r from-[#a6d8ff] to-[#b5b8ff] text-white flex items-center justify-center gap-1 shadow-sm active:scale-95 transition-transform">
+        <span>🎒</span>
+        <span>가방 (<span id="mobile-nav-bag-count">0</span>)</span>
+      </button>
+    </div>
+  </nav>
+    <header class="pastel-card p-4 sm:p-5 mb-5 relative">
+      <button id="hidden-corner-star" type="button" onclick="tapSecretStar()" aria-label="작은 별" title="✦" class="absolute z-20 text-[11px] text-[#aaa4ea]/40 hover:text-[#f0c96d] transition-all duration-500 cursor-pointer select-none" style="left: 92%; top: 18%;">✦</button>
+      <div class="flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-6">
+        <!-- 브랜드: 천사 · 칭호 · 제목 · 부제 -->
+        <div class="relative lg:static flex items-center justify-center gap-3.5 lg:flex-1 min-w-0">
+          <div class="min-w-0 w-full px-10 text-center">
+            <div class="flex flex-wrap items-center justify-center gap-1.5">
+              <span id="admin-active-badge" class="hidden text-[11px] px-2.5 py-0.5 rounded-full bg-[#ffe6f2] text-[#d6458a] border border-[#f5a8ce] font-bold">💖 관리자 모드 활성</span>
+            </div>
+            <h1 id="site-header-title" class="relative z-10 text-xl sm:text-3xl lg:text-4xl font-bold text-[#44476a] mt-1 whitespace-nowrap overflow-hidden text-center">✦ 별무리 농장 ✦</h1>
+          </div>
+        </div>
+
+        <!-- 우측 패널: 프로필 · 바로가기 · BGM -->
+        <div class="relative z-10 w-full lg:w-[400px] shrink-0 flex flex-col gap-2.5">
+          <div class="rounded-2xl border-2 border-[#dfe4fb] bg-[#f8f9ff] p-3">
+            <div class="flex items-end justify-between gap-2">
+              <div class="min-w-0 flex-1 flex items-center justify-center">
+                <div class="min-w-0 max-w-full flex flex-col items-center gap-1 text-center">
+                  <span id="header-title-badge" class="hidden text-[11px] px-3 py-0.5 rounded-full font-bold transition-all"></span>
+                  <div class="min-w-0 max-w-full flex items-center justify-center gap-1.5">
+                    <button type="button" id="display-nickname" onclick="editNickname()" title="눌러서 닉네임 수정" class="truncate text-sm font-bold text-[#555c91] cursor-pointer underline decoration-dotted underline-offset-4 decoration-[#b9c3ee] hover:text-[#d56da8]">zl존 파워 전사</button>
+                  </div>
+                </div>
+              </div>
+              <button type="button" onclick="claimWelcomeGift()" title="샤샤의 깜짝 선물" class="shrink-0 self-end flex items-center justify-center px-1 whitespace-nowrap text-sm leading-5 font-bold text-[#d98a2b] cursor-pointer active:scale-95 transition-transform"><span id="display-gold" class="mr-1">0</span>G</button>
+            </div>
+            <div class="my-3 border-t-2 border-dashed border-[#e3e8ff]"></div>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="openChargeModal()" class="h-14 sm:h-16 rounded-xl border-2 border-[#f0dba0] bg-[#fff6dc] text-[#a9792a] flex flex-col items-center justify-center gap-0.5 font-bold text-xs whitespace-nowrap active:scale-95 transition-transform"><span class="text-lg leading-none">💎</span>충전소</button>
+              <button type="button" onclick="openBagModal()" class="h-14 sm:h-16 rounded-xl border-2 border-[#bcd5f5] bg-[#eaf3ff] text-[#4c6ea8] flex flex-col items-center justify-center gap-0.5 font-bold text-xs whitespace-nowrap active:scale-95 transition-transform"><span class="text-lg leading-none">🎒</span><span>가방 (<span id="bag-count-badge">0</span>)</span></button>
+              <button id="header-view-switch" type="button" onclick="showShopView(true)" class="h-14 sm:h-16 rounded-xl border-2 border-[#f3bfd9] bg-[#ffeaf4] text-[#b2578a] flex flex-col items-center justify-center gap-0.5 font-bold text-xs whitespace-nowrap active:scale-95 transition-transform"><span class="text-lg leading-none">🏪</span><span>비밀상점</span></button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border-2 border-[#dfe4fb] bg-[#f8f9ff] px-3 py-2">
+            <div class="flex flex-nowrap items-center gap-2 text-xs">
+              <div class="flex items-center gap-1.5 sm:gap-2 text-[#7a7fa3] flex-1 min-w-0 justify-end">
+                <span class="shrink-0 whitespace-nowrap"><button type="button" id="bgm-toggle-btn" onclick="toggleBgm()" title="눌러서 BGM 끄기" aria-label="BGM 켜기/끄기" class="cursor-pointer select-none active:scale-90 transition-transform">🎵</button> 음량</span>
+                <input id="bgm-volume" type="range" min="0" max="100" value="40" oninput="updateBgmVolume(this.value)" class="flex-1 min-w-0 accent-[#9aa8f2] cursor-pointer" />
+                <span id="bgm-volume-label" class="w-8 text-right text-[10px] font-light text-[#8b92bd]" style="font-weight:300">40%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- =========================================================
+         본문 2단 그리드: 좌측(상자 선택 & 뽑기) / 우측(결과지 영수증)
+    ========================================================== -->
+    <!-- =========================================================
+         섀도우코어 별무리 농장: 독립형 방치 게임 섹션
+    ========================================================== -->
+    <section id="section-farm" class="mt-2 pastel-card p-3 sm:p-6 scroll-mt-4 overflow-hidden farm-section">
+      <div class="farm-topbar flex flex-wrap items-center justify-center gap-2 mb-4">
+        <div class="w-full text-center">
+          <span class="inline-flex px-3 py-1 rounded-full bg-[#eef7ff] border border-[#c9e2f8] text-xs font-bold text-[#5d83ad]">✦ SHADOWCORE STAR FARM ✦</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-[#465b86] mt-4 flex flex-wrap items-center justify-center gap-x-1.5"><button type="button" id="farm-name-label" onclick="startFarmNameEdit()" title="눌러서 농장 이름 수정" class="text-center underline decoration-dotted underline-offset-4 decoration-[#b9c8e6] hover:text-[#bd79a0] cursor-pointer">별무리 농장</button><input id="farm-name-edit" type="text" maxlength="14" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();finishFarmNameEdit(true);}else if(event.key==='Escape'){finishFarmNameEdit(false);}" onblur="finishFarmNameEdit(true)" class="farm-pet-edit hidden w-44 px-2 py-0.5 rounded-full border border-[#c9d8f0] text-center font-bold text-[#44476a] bg-white focus:outline-none focus:border-[#a99be8]" /><span id="farm-level-label" class="text-[10px] font-bold text-[#8fa3c4] align-middle ml-0.5">Lv. 1</span></h2>
+          <p class="text-xs text-[#7d8eae] mt-3">용사님의 펫과 함께 별의 씨앗을 모으며 별무리를 키워보세요!</p>
+        </div>
+      </div>
+
+      <div class="farm-main-panel rounded-3xl border-2 border-[#d3e6f8] bg-gradient-to-br from-[#eaf6ff] via-[#f5f5ff] to-[#fff6fb] p-3 sm:p-6">
+        <div class="grid grid-cols-1 gap-3 sm:gap-4 items-center">
+          <div class="farm-pet-panel text-center relative rounded-2xl sm:rounded-3xl bg-white/45 py-4 sm:py-5">
+            <div id="farm-pet-bubble" class="farm-bubble mx-auto mb-3">펫 이미지 넣을 수 있는 구야~</div>
+            <div id="farm-growth-visual" role="button" tabindex="0" onclick="pickFarmTreeImage()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pickFarmTreeImage();}" title="눌러서 펫 이미지 넣기" aria-label="펫 (눌러서 이미지 넣기)" class="mx-auto w-28 h-28 sm:w-32 sm:h-32 select-none cursor-pointer"></div>
+            <div class="mt-2 flex items-center justify-center gap-1.5">
+              <button type="button" id="farm-tree-reset" onclick="resetFarmTreeImage()" class="hidden px-2.5 py-1 rounded-full bg-white/90 border border-[#f0d3df] text-[11px] font-bold text-[#b56d98]">↺ 코코로 되돌리기</button>
+              <input id="farm-tree-file" type="file" accept="image/png,image/webp,image/jpeg" class="hidden" onchange="handleFarmTreeFile(this)" />
+            </div>
+            <div id="farm-growth-stage" class="mt-2 text-xs font-bold text-[#7c83b6]">작은 별싹 · Lv. 1</div>
+            <div class="mt-2 inline-flex flex-wrap items-center justify-center gap-1 rounded-full bg-white/90 border border-[#d7e5f7] px-3 py-1.5 text-xs font-bold text-[#6684aa]">
+              <button type="button" id="farm-pet-name-label" onclick="startFarmPetRename()" title="눌러서 펫 이름 수정" class="underline decoration-dotted underline-offset-4 decoration-[#b9c8e6] hover:text-[#bd79a0] cursor-pointer">코코</button>
+              <input id="farm-pet-name-edit" type="text" maxlength="12" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();finishFarmPetRename(true);}else if(event.key==='Escape'){finishFarmPetRename(false);}" onblur="finishFarmPetRename(true)" class="farm-pet-edit hidden w-28 px-2 py-0.5 rounded-full border border-[#c9d8f0] text-center font-bold text-[#44476a] bg-white focus:outline-none focus:border-[#a99be8]" />
+              <span> · 오늘도 열심히 일하는 중!</span>
+            </div>
+            <div class="text-[10px] text-[#8b9cba] mt-2">별의 씨앗이 자라나 반짝이는 별나무가 될 거예요.</div>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+            <div class="rounded-2xl bg-white/90 border border-[#dbe8f7] p-3">
+              <div class="text-[11px] text-[#7d91b1] font-bold">✦ 수확 대기 별씨앗</div>
+              <div id="farm-stored-seeds" class="text-xl sm:text-2xl font-bold text-[#536f9d] mt-1">0</div>
+            </div>
+            <div class="rounded-2xl bg-white/90 border border-[#dbe8f7] p-3">
+              <div class="text-[11px] text-[#7d91b1] font-bold">⏱️ 생산 속도 <span id="farm-boost-note" class="hidden font-normal text-[10px] text-[#b9741f]"></span></div>
+              <div id="farm-rate" class="text-xl sm:text-2xl font-bold text-[#536f9d] mt-1">10개/분</div>
+            </div>
+            <div class="rounded-2xl bg-white/90 border border-[#dbe8f7] p-3">
+              <div class="text-[11px] text-[#7d91b1] font-bold">📦 창고 용량</div>
+              <div id="farm-capacity" class="text-lg font-bold text-[#536f9d] mt-1">50,000개</div>
+            </div>
+            <div class="rounded-2xl bg-white/90 border border-[#dbe8f7] p-3">
+              <div class="text-[11px] text-[#7d91b1] font-bold">⭐ 수확 예상 별</div>
+              <div id="farm-gold-preview" class="text-lg font-bold text-[#b47d2c] mt-1">0 ⭐</div>
+            </div>
+          </div>
+        </div>
+        <div class="mt-4 rounded-2xl bg-white/85 border border-[#dbe8f7] p-3">
+          <div class="flex justify-between items-center text-[11px] text-[#778bad] font-bold mb-2"><span id="farm-progress-label">✧ 다음 별씨앗 성장</span><span id="farm-progress-text">다음 씨앗까지 6초</span></div>
+          <div class="h-2.5 rounded-full bg-[#e6eef9] overflow-hidden"><div id="farm-progress-fill" class="h-full rounded-full bg-gradient-to-r from-[#8cc8ff] to-[#b5b8ff] transition-all duration-300" style="width:0%"></div></div>
+          <div id="farm-offline-note" class="text-[11px] text-[#6f89ac] mt-2">🌟 펫이 쉬지 않고 별씨앗을 모으고 있어요.</div>
+        </div>
+        <div class="mt-4">
+          <button type="button" onclick="collectFarmSeeds()" id="farm-collect-btn" class="pill-btn w-full py-3 px-4 flex flex-col items-center justify-center leading-tight text-white font-bold text-sm shadow-[0_4px_0_#7ea0c8]"><span>✦ 수확하기</span><span id="farm-harvest-auto" class="hidden mt-0.5 font-normal text-[10px] opacity-90"></span></button>
+          <div class="mt-3 text-center text-[10px] text-[#8b9cba] whitespace-nowrap">별씨앗 2개 = 1 ⭐ · 최대 방치 보상 8시간</div>
+        </div>
+      </div>
+
+      <div class="mt-5">
+        <div class="farm-upgrade-heading flex items-center justify-between gap-2 mb-3"><div class="flex flex-wrap items-center gap-x-2 gap-y-1"><h3 class="font-bold text-[#52658d]">🏡 농장 시설 업그레이드</h3><span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#fff8e8] border border-[#f1dfb7] text-[11px] font-bold text-[#a58a55]">⭐ 보유 별 <span id="farm-gold-total" class="text-[#b37b2b]">0 ⭐</span></span></div><div class="flex items-center gap-1.5"><span class="text-[10px] text-[#8c98b4] font-bold">농장 아이템</span><button type="button" id="farm-potion-boost" onclick="useFarmPotion('mys_r_potion_hp')" title="별빛 영양제 · 1시간 생산 속도 2배" class="px-2 py-0.5 rounded-full bg-white border border-[#f5cf9c] text-[11px] font-bold text-[#b9741f] cursor-pointer">🌟 <span id="farm-potion-boost-qty">0</span></button>
+<button type="button" id="farm-potion-auto" onclick="useFarmPotion('mys_r_potion_mp')" title="수확 요정의 비약 · 1시간 자동 수확" class="px-2 py-0.5 rounded-full bg-white border border-[#b9d9f5] text-[11px] font-bold text-[#3f78ad] cursor-pointer">🧺 <span id="farm-potion-auto-qty">0</span></button></div></div>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-2 sm:gap-3 farm-upgrade-grid">
+          <div class="pastel-subcard p-3 bg-white">
+            <div id="farm-field-icon" class="text-3xl" aria-hidden="true">🌱</div><div class="font-bold text-sm text-[#52658d] mt-1">별싹 터전 확장 <span id="farm-field-level" class="text-xs text-[#7d91b1]">Lv. 0</span></div>
+            <p class="text-[11px] text-[#8290aa] mt-1 min-h-[32px]">레벨마다 기본 씨앗 생산량이 분당 2개 증가해요. (최대 Lv. 30)</p>
+            <button type="button" onclick="upgradeFarm('field')" class="pill-btn w-full mt-2 py-2 bg-[#edf6ff] border border-[#c8def6] text-[#5279a7] text-xs font-bold">확장하기 · <span id="farm-field-cost">100 ⭐</span></button>
+          </div>
+          <div class="pastel-subcard p-3 bg-white">
+            <div class="text-3xl">🏡</div><div class="font-bold text-sm text-[#52658d] mt-1">따뜻한 온실 <span id="farm-greenhouse-level" class="text-xs text-[#7d91b1]">Lv. 0</span></div>
+            <p class="text-[11px] text-[#8290aa] mt-1 min-h-[32px]">레벨마다 전체 생산 효율이 10% 증가해요. (최대 Lv. 20)</p>
+            <button type="button" onclick="upgradeFarm('greenhouse')" class="pill-btn w-full mt-2 py-2 bg-[#f3f0ff] border border-[#ddd2fa] text-[#7768a8] text-xs font-bold">온실 확장 · <span id="farm-greenhouse-cost">400 ⭐</span></button>
+          </div>
+          <div class="pastel-subcard p-3 bg-white farm-storage-card">
+            <div class="text-3xl">📦</div><div class="font-bold text-sm text-[#52658d] mt-1">씨앗 창고 <span id="farm-storage-level" class="text-xs text-[#7d91b1]">Lv. 0</span></div>
+            <p class="text-[11px] text-[#8290aa] mt-1 min-h-[32px]">레벨마다 씨앗 보관 한도가 25,000개 증가해요. (최대 Lv. 10)</p>
+            <button type="button" onclick="upgradeFarm('storage')" class="pill-btn w-full mt-2 py-2 bg-[#fff5e9] border border-[#f1dfc2] text-[#a47c4c] text-xs font-bold">창고 확장 · <span id="farm-storage-cost">300 ⭐</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="rounded-2xl border-2 border-[#f0dce9] bg-[#fff9fd] p-3">
+          <div class="flex items-center justify-between"><h3 class="font-bold text-sm text-[#a56d91]">🍖 펫 포만감</h3><span id="farm-satiety" class="text-xs font-bold text-[#bd79a0]">60/100</span></div>
+          <div class="h-2 rounded-full bg-[#f4e5ef] mt-2 overflow-hidden"><div id="farm-satiety-fill" class="h-full bg-gradient-to-r from-[#ffd28c] to-[#ffb08c]" style="width:60%"></div></div>
+          <p id="farm-satiety-note" class="kr-wrap text-[10px] text-[#a88a9e] mt-2 mb-3 leading-relaxed">가방의 음식을 사용하면 펫이 먹어요. 배고프면 별씨앗이 느리게 모여요.</p>
+          <div class="flex items-center justify-between"><h3 class="font-bold text-sm text-[#a56d91]">🐾 펫과의 친밀도</h3><span id="farm-affection" class="text-xs font-bold text-[#bd79a0]">0/100</span></div>
+          <div class="h-2 rounded-full bg-[#f4e5ef] mt-2 overflow-hidden"><div id="farm-affection-fill" class="h-full bg-gradient-to-r from-[#f4a7d6] to-[#ffc9a8]" style="width:0%"></div></div>
+          <p class="text-[10px] text-[#a88a9e] mt-2">수확할 때마다 +1, 시설을 업그레이드할 때마다 +5</p>
+        </div>
+        <div class="rounded-2xl border-2 border-[#dce8f7] bg-[#f8fbff] p-3">
+          <h3 class="font-bold text-sm text-[#60799e]">📊 농장 누적 기록</h3>
+          <div class="flex justify-between text-xs mt-2"><span class="text-[#8290aa]">총 수확 씨앗</span><b id="farm-total-harvested" class="text-[#536f9d]">0개</b></div>
+          <div class="flex justify-between text-xs mt-1"><span class="text-[#8290aa]">농장 총 별 획득</span><b id="farm-total-earned" class="text-[#b47d2c]">0 ⭐</b></div>
+        </div>
+      </div>
+      <details id="farm-titles-details" class="mt-5 rounded-2xl border border-[#dce5f7] bg-white/60 p-3">
+        <summary class="cursor-pointer select-none flex items-center justify-between gap-2 font-bold text-sm text-[#52658d]">
+          <span>🏅 농장 업적 칭호</span>
+          <span class="text-[11px] text-[#7d91b1] font-bold"><span id="farm-titles-count">0/5</span> <span class="farm-titles-arrow inline-block transition-transform">▾</span></span>
+        </summary>
+        <div id="farm-titles-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 mt-3"></div>
+      </details>
+      <div class="mt-5 pt-4 border-t border-[#dce5f7] flex flex-col sm:flex-row items-center justify-center gap-2">
+        <button type="button" onclick="downloadFarmImage()" class="pill-btn w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-[#9eb8f2] to-[#b8a8ed] text-white text-xs font-bold shadow-[0_3px_0_#8e9cce]">🖼️ 내 별무리 농장 이미지 저장</button>
+      </div>
+      <div class="mt-2.5 flex items-center justify-center gap-3">
+        <button type="button" onclick="openSaveBackupModal()" class="text-[11px] text-[#7d8bb5] hover:text-[#5a69b8] underline cursor-pointer">세이브 백업 · 복구</button>
+        <span class="text-[#c5cdf2] text-[11px]">|</span>
+        <button type="button" onclick="openResetModal()" class="text-[11px] text-[#b095a8] hover:text-[#d95b96] underline cursor-pointer">데이터 초기화</button>
+      </div>
+      <p class="kr-wrap mt-1.5 text-center text-[10px] text-[#8b9cba] leading-relaxed">세이브 코드에는 상점과 농장 데이터가 함께 들어 있어요. 어느 쪽에서 복사·복구·초기화해도 상점과 농장이 모두 적용돼요.</p>
+    </section>
+
+    <div id="shop-layout" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- 좌측 7컬럼: 상자 선택 및 가챠 실행 영역 -->
+      <main id="section-shop" class="lg:col-span-7 flex flex-col gap-5 scroll-mt-4">
+
+        <!-- 상자 3종 선택 카드 -->
+        <section class="pastel-card p-4 sm:p-6">
+          <div class="flex flex-col sm:flex-row items-center sm:justify-between gap-1.5 sm:gap-2 text-center mb-4">
+            <span class="px-3.5 py-1 rounded-full bg-[#eef5ff] border border-[#c5d4ff] text-xs font-bold text-[#5d6bb8]">
+              ✦ SECRET BOUTIQUE ✦
+            </span>
+            <span class="text-xs text-[#8a90b5] block whitespace-nowrap">상자를 선택해 개봉하세요</span>
+          </div>
+
+          <!-- 3개 상자 탭 그리드 (칭호 1000G -> 겨울 2500G -> 미스터리 3000G) -->
+          <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
+            <!-- 상자 1: 샤샤의 장난스러운 칭호 상자 (1,000 G) -->
+            <button
+              type="button"
+              id="box-tab-1"
+              onclick="selectBox(1)"
+              class="p-2.5 sm:p-3.5 rounded-2xl sm:rounded-3xl border-2 text-center transition-all cursor-pointer bg-white border-[#e2e6fa] hover:border-[#f4a7d6] flex flex-col items-center justify-between"
+            >
+              <div class="text-2xl sm:text-3xl mt-1.5 mb-3.5 sm:mb-4">🏷️</div>
+              <div class="font-bold text-[11px] sm:text-sm text-[#7a4b6e] leading-tight">칭호 상자</div>
+              <div class="hidden sm:block box-tab-desc text-[#a37496] mt-1">개성 만점 장착 칭호</div>
+              <div class="inline-block mt-1.5 px-2 sm:px-2.5 py-0.5 rounded-full bg-[#fff5fb] text-[10px] sm:text-[11px] font-bold text-[#c9629e] border border-[#f5c6e2]">
+                1,000 G
+              </div>
+            </button>
+
+            <!-- 상자 0: 샤샤의 겨울 상자 (2,500 G) -->
+            <button
+              type="button"
+              id="box-tab-0"
+              onclick="selectBox(0)"
+              class="p-2.5 sm:p-3.5 rounded-2xl sm:rounded-3xl border-[2.5px] text-center transition-all cursor-pointer bg-[#eef8ff] border-[#7cc4fa] shadow-[0_5px_0_#b7dffb] flex flex-col items-center justify-between"
+            >
+              <div class="text-2xl sm:text-3xl mt-1.5 mb-3.5 sm:mb-4">❄️</div>
+              <div class="font-bold text-[11px] sm:text-sm text-[#3d5b82] leading-tight">겨울 상자</div>
+              <div class="hidden sm:block box-tab-desc text-[#6689b3] mt-1">의상 · 꼬리 · 날개</div>
+              <div class="inline-block mt-1.5 px-2 sm:px-2.5 py-0.5 rounded-full bg-white text-[10px] sm:text-[11px] font-bold text-[#4a89c7] border border-[#bfe2fc]">
+                2,500 G
+              </div>
+            </button>
+
+            <!-- 상자 2: 샤샤의 미스터리 상자 (3,000 G) -->
+            <button
+              type="button"
+              id="box-tab-2"
+              onclick="selectBox(2)"
+              class="p-2.5 sm:p-3.5 rounded-2xl sm:rounded-3xl border-2 text-center transition-all cursor-pointer bg-white border-[#e2e6fa] hover:border-[#9ee0c5] flex flex-col items-center justify-between"
+            >
+              <div class="text-2xl sm:text-3xl mt-1.5 mb-3.5 sm:mb-4">🔮</div>
+              <div class="font-bold text-[11px] sm:text-sm text-[#3b6e5c] leading-tight">미스터리 상자</div>
+              <div class="hidden sm:block box-tab-desc text-[#659987] mt-1">??? 시크릿 한정판</div>
+              <div class="inline-block mt-1.5 px-2 sm:px-2.5 py-0.5 rounded-full bg-[#f0fbf7] text-[10px] sm:text-[11px] font-bold text-[#3f9174] border border-[#b5ebd6]">
+                3,000 G
+              </div>
+            </button>
+          </div>
+
+          <!-- 선택된 상자 메인 쇼케이스 -->
+          <div id="active-box-panel" class="rounded-3xl p-4 sm:p-6 bg-gradient-to-b from-[#f4f9ff] to-[#faf5ff] border-2 border-[#d8e3ff] text-center">
+            <!-- 현재 보유 골드 & 개봉 가능 횟수 실시간 배지 -->
+            <div class="inline-flex flex-wrap items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-white/90 border border-[#d6e0ff] text-xs mb-2 shadow-sm">
+              <span class="font-bold text-[#d98a2b]">🪙 보유 골드: <span id="box-current-gold">0</span> G</span>
+              <span class="text-[#cbd4f7]">|</span>
+              <span id="box-pullable-status" class="font-bold text-[#5a69b8]">최대 0회 개봉 가능</span>
+            </div>
+
+            <div id="active-box-icon" class="text-5xl sm:text-7xl mt-3 mb-5 sm:mb-7 box-float select-none">❄️</div>
+            <h2 id="active-box-title" class="text-lg sm:text-xl font-bold text-[#44476a] mt-2">
+              ✦ 샤샤의 겨울 상자 ✦
+            </h2>
+            <p id="active-box-desc" class="box-desc-small text-[#7379a1] mt-1.5 max-w-lg mx-auto">
+              은하수와 눈꽃의 감성을 담은 남·여 의상과 다채로운 꼬리 · 날개가 담긴 상자입니다.
+            </p>
+
+            <!-- 확률 안내 배지 -->
+            <div class="flex flex-wrap justify-center gap-1.5 mt-3 text-[11px]">
+              <span class="px-2.5 py-0.5 rounded-full bg-[#fff5d6] text-[#b87a14] border border-[#f2cf7e] font-bold">SSR 5%</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#f7e8ff] text-[#8d4cb8] border border-[#dcb5f5] font-bold">SR 18%</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#e6f3ff] text-[#3c7ec2] border border-[#a8d2fa] font-bold">R 37%</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#f3f4fa] text-[#6d7294] border border-[#d6daed] font-bold">N 40%</span>
+            </div>
+
+            <!-- 1개 / 5연속 / 10연차 뽑기 버튼 -->
+            <div id="pity-info" class="mt-3 text-[11px] font-bold text-[#8a6fb8]"></div>
+            <div class="grid grid-cols-3 gap-2 sm:gap-2.5 mt-3">
+              <button
+                type="button"
+                onclick="pullGacha(1)"
+                class="pull-btn soft-rect-btn py-2.5 sm:py-3 px-1.5 sm:px-4 bg-white border-2 border-[#a8c5ff] text-[#4c5b9e] font-bold text-[11px] sm:text-sm shadow-[0_4px_0_#c2d4ff] flex flex-col items-center justify-center"
+              >
+                <div class="whitespace-nowrap">✦ 1회 뽑기</div>
+                <div id="cost-1-label" class="pull-cost text-[10px] sm:text-[11px] text-[#7a89c9] mt-0.5 whitespace-nowrap">2,500 G</div>
+              </button>
+
+              <button
+                type="button"
+                onclick="pullGacha(5)"
+                class="pull-btn soft-rect-btn py-2.5 sm:py-3 px-1.5 sm:px-4 bg-gradient-to-r from-[#99cfff] to-[#b5b8ff] text-white font-bold text-[11px] sm:text-sm shadow-[0_4px_0_#8c9be0] flex flex-col items-center justify-center"
+              >
+                <div class="whitespace-nowrap">✦ 5연속</div>
+                <div id="cost-5-label" class="pull-cost text-[10px] sm:text-[11px] text-white/90 mt-0.5 whitespace-nowrap">12,500 G</div>
+              </button>
+
+              <button
+                type="button"
+                onclick="pullGacha(10)"
+                class="pull-btn soft-rect-btn py-2.5 sm:py-3 px-1.5 sm:px-4 bg-gradient-to-r from-[#f6a5d5] via-[#c7b3ff] to-[#8ccaff] text-white font-bold text-[11px] sm:text-sm shadow-[0_4px_0_#a393db] flex flex-col items-center justify-center"
+              >
+                <div class="whitespace-nowrap">✦ 10연차(R↑)</div>
+                <div id="cost-10-label" class="pull-cost text-[10px] sm:text-[11px] text-white/95 mt-0.5 whitespace-nowrap">25,000 G</div>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 이 상자에서 획득 가능한 품목 미리보기 -->
+        <section class="pastel-card p-4 sm:p-6">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm sm:text-base font-bold text-[#44476a]">
+              ✦ 이 상자에서 획득 가능한 품목 (<span id="pool-count">0</span>종)
+            </h3>
+            <button type="button" id="pool-toggle-btn" onclick="toggleBoxPool()" class="shrink-0 text-[11px] px-3 py-1 rounded-full bg-[#f5f7ff] text-[#6d74a3] border border-[#dfe4ff] cursor-pointer whitespace-nowrap">▴ 접기</button>
+          </div>
+          <div id="pool-privacy-badge" class="mt-1 mb-3.5 text-[#9aa0c4]" style="font-size:9px;line-height:1.4">
+            획득 전까지는 프롬프트가 비공개 되어있어요
+          </div>
+
+          <div id="box-pool-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[420px] overflow-y-auto pr-1">
+            <!-- JS 동적 렌더링 -->
+          </div>
+        </section>
+      </main>
+
+      <!-- 우측 5컬럼: 영수증(결과지) & 보유 도감 -->
+      <aside id="section-receipt" class="lg:col-span-5 pastel-card-pink p-4 sm:p-6 scroll-mt-4">
+        <div class="flex flex-col items-center gap-1.5 mb-3">
+          <span class="px-3.5 py-1 rounded-full bg-[#fff0f8] border border-[#f5c2e0] text-xs font-bold text-[#c75d99] text-center">
+            ✦ SHASHA'S RECEIPT ✦
+          </span>
+          <span class="text-[11px] text-[#9b8499]">자동 영구 저장됨</span>
+        </div>
+
+        <!-- 영수증 본문 박스 -->
+        <div class="bg-white rounded-3xl border-2 border-[#f2d4e6] p-4 sm:p-5 shadow-inner">
+          <div class="text-center pb-3 receipt-divider border-t-0 border-b-2 border-dashed border-[#ebd5e4]">
+            <div class="text-xs text-[#b5769d] font-bold leading-snug">
+              <div>[섀도우코어]</div>
+              <div>✦샤샤의 비밀상점✦</div>
+            </div>
+            <h2 class="text-base sm:text-lg font-bold text-[#44476a] mt-1">이용 내역 결과지</h2>
+            <div class="mt-2 inline-flex flex-col items-center justify-center gap-1.5 px-4 py-2 rounded-2xl bg-[#faf6ff] border border-[#e3d7f7] text-xs">
+              <span id="receipt-equipped-title" class="px-2.5 py-0.5 rounded-full text-[#c75d99] font-bold transition-all">[칭호 미장착]</span>
+              <span id="receipt-nickname" class="relative z-10 font-bold text-[#44476a]">zl존 파워 전사</span>
+            </div>
+          </div>
+
+          <!-- 금액 및 뽑기 통계 -->
+          <div class="py-3.5 space-y-2 text-xs sm:text-sm border-b-2 border-dashed border-[#ebd5e4]">
+            <div class="flex justify-between">
+              <span class="text-[#7a7fa3]">✦ 총 충전 금액</span>
+              <span class="font-bold text-[#5a69b5]"><span id="stat-total-charged">0</span> G</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[#7a7fa3]">✦ 총 사용한 금액</span>
+              <span class="font-bold text-[#d95b96]"><span id="stat-total-spent">0</span> G</span>
+            </div>
+            <div id="stat-spend-next" class="-mt-0.5 text-right text-[10px] text-[#a88a9e]"></div>
+            <div class="flex justify-between">
+              <span class="text-[#7a7fa3]">✦ 아이템 판매 환급</span>
+              <span class="font-bold text-[#3c9c78]">+<span id="stat-total-sold">0</span> G</span>
+            </div>
+            <div class="flex justify-between pt-1.5 border-t border-[#f2ebfa]">
+              <span class="font-bold text-[#44476a]">🪙 현재 잔여 골드</span>
+              <span class="font-bold text-[#d98a2b]"><span id="stat-current-gold">0</span> G</span>
+            </div>
+            <div class="flex justify-between text-xs pt-1">
+              <span class="text-[#7a7fa3]">✦ 총 개봉 횟수</span>
+              <span class="font-bold text-[#44476a]"><span id="stat-total-pulls">0</span> 회</span>
+            </div>
+          </div>
+
+          <!-- 카테고리별 도감 수집 현황 -->
+          <div class="py-3 border-b-2 border-dashed border-[#ebd5e4]">
+            <div class="text-[11px] font-bold text-[#8a7d99] mb-2">✦ 도감 수집 현황</div>
+            <div class="grid grid-cols-4 gap-1.5 text-center text-xs">
+              <div class="p-2 rounded-2xl bg-[#f7f8ff] border border-[#dce2ff]">
+                <div class="font-bold text-[#5a69b5]">의상</div>
+                <div id="stat-cat-outfit" class="font-bold text-[#44476a] mt-0.5">0/0</div>
+              </div>
+              <div class="p-2 rounded-2xl bg-[#f7f8ff] border border-[#dce2ff]">
+                <div class="font-bold text-[#5a69b5]">날개</div>
+                <div id="stat-cat-wing" class="font-bold text-[#44476a] mt-0.5">0/0</div>
+              </div>
+              <div class="p-2 rounded-2xl bg-[#f7f8ff] border border-[#dce2ff]">
+                <div class="font-bold text-[#5a69b5]">꼬리</div>
+                <div id="stat-cat-tail" class="font-bold text-[#44476a] mt-0.5">0/0</div>
+              </div>
+              <div class="p-2 rounded-2xl bg-[#fff5fa] border border-[#f5d0e6]">
+                <div class="font-bold text-[#c75d99]">칭호</div>
+                <div id="stat-cat-title" class="font-bold text-[#44476a] mt-0.5">0/0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 등급별 획득 현황 -->
+          <div class="py-3 border-b-2 border-dashed border-[#ebd5e4]">
+            <div class="text-[11px] font-bold text-[#8a7d99] mb-2">✦ 등급별 획득 통계</div>
+            <div class="grid grid-cols-4 gap-1.5 text-center text-xs">
+              <div class="p-2 rounded-2xl bg-[#fff8e0] border border-[#f5d584]">
+                <div class="font-bold text-[#b87a14]">SSR</div>
+                <div id="stat-ssr" class="font-bold text-[#44476a] mt-0.5">0</div>
+              </div>
+              <div class="p-2 rounded-2xl bg-[#f7ecff] border border-[#dfb8f7]">
+                <div class="font-bold text-[#8d4cb8]">SR</div>
+                <div id="stat-sr" class="font-bold text-[#44476a] mt-0.5">0</div>
+              </div>
+              <div class="p-2 rounded-2xl bg-[#eaf4ff] border border-[#b2d6fa]">
+                <div class="font-bold text-[#3c7ec2]">R</div>
+                <div id="stat-r" class="font-bold text-[#44476a] mt-0.5">0</div>
+              </div>
+              <div class="p-2 rounded-2xl bg-[#f4f5fa] border border-[#daddeb]">
+                <div class="font-bold text-[#6d7294]">N</div>
+                <div id="stat-n" class="font-bold text-[#44476a] mt-0.5">0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 영수증 액션 버튼 (텍스트 복사 / PNG 이미지 저장) -->
+          <div class="grid grid-cols-2 gap-2 pt-3.5">
+            <button
+              type="button"
+              onclick="copyResultSummary()"
+              class="pill-btn py-2.5 px-3 bg-[#f4f6ff] border border-[#c7d2ff] text-[#5563ab] font-bold text-xs"
+            >
+              📋 결과 텍스트 복사
+            </button>
+            <button
+              type="button"
+              onclick="downloadReceiptImage()"
+              class="pill-btn py-2.5 px-3 bg-gradient-to-r from-[#f5a7d6] to-[#a9c4ff] text-white font-bold text-xs shadow-[0_3px_0_#b69ed9]"
+            >
+              🖼️ 이미지 저장
+            </button>
+          </div>
+        </div>
+
+        <!-- 최근 뽑기 기록 -->
+        <div class="mt-5">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <h3 class="text-xs font-bold text-[#7a7fa3]">✦ 최근 기록</h3>
+              <button type="button" id="history-toggle-btn" onclick="toggleHistoryList()" class="text-[10px] px-2 py-0.5 rounded-full bg-[#f5f7ff] text-[#6d74a3] border border-[#dfe4ff] cursor-pointer whitespace-nowrap">▴ 접기</button>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <button type="button" onclick="openSaveBackupModal()" class="text-[11px] text-[#7d8bb5] hover:text-[#5a69b8] underline cursor-pointer">세이브 백업 · 복구</button>
+              <button
+                type="button"
+                onclick="openResetModal()"
+                class="text-[11px] text-[#b095a8] hover:text-[#d95b96] underline cursor-pointer"
+              >
+                데이터 초기화
+              </button>
+            </div>
+          </div>
+          <p class="kr-wrap mb-2 text-[10px] text-[#8b9cba] leading-relaxed">세이브 코드에는 상점과 농장 데이터가 함께 들어 있어요. 어느 쪽에서 복사·복구·초기화해도 상점과 농장이 모두 적용돼요.</p>
+          <div id="history-list" class="space-y-1.5 max-h-[150px] overflow-y-auto pr-1 text-xs">
+            <!-- JS 동적 렌더링 -->
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       3. 가챠 개봉 결과 공개 모달 (3D 카드 뒤집기 연출 + 한 번 더!)
+  ========================================================== -->
+  <div id="reveal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#3f4675]/55 backdrop-blur-sm p-3 sm:p-5">
+    <div class="pastel-card w-full max-w-4xl p-4 sm:p-7 max-h-[92dvh] flex flex-col">
+      <div class="flex items-center justify-between mb-2.5">
+        <span class="px-3.5 py-1 rounded-full bg-[#eef5ff] border border-[#c2d2ff] text-xs font-bold text-[#5a69b8]">
+          ✦ MYSTIC CARD FLIP ✦
+        </span>
+        <span id="reveal-progress-badge" class="px-3 py-1 rounded-full bg-[#fff3fa] border border-[#f2c4e0] text-xs font-bold text-[#c75d99]">
+          0 / 10 공개됨
+        </span>
+      </div>
+
+      <h2 id="reveal-title" class="text-lg sm:text-xl font-bold text-center text-[#44476a] mb-1">
+        ✦ 샤샤의 겨울 상자 개봉 결과 ✦
+      </h2>
+      <p id="reveal-guide-text" class="text-xs text-center text-[#7a7fa3] mb-4">
+        뒷면 카드를 클릭해 뒤집어보세요! 앞면이 공개된 카드를 누르면 프롬프트를 복사할 수 있습니다.
+      </p>
+
+      <div id="reveal-cards-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-3 overflow-y-auto p-2 flex-1">
+        <!-- JS 동적 렌더링 -->
+      </div>
+
+      <div class="mt-4 pt-3 border-t-2 border-dashed border-[#e3e8ff] flex flex-wrap items-center justify-center gap-2.5">
+        <button
+          type="button"
+          id="flip-all-btn"
+          onclick="handleFlipOrAgain()"
+          class="pill-btn px-5 py-2.5 bg-gradient-to-r from-[#ffe299] to-[#ffc278] text-[#69410e] font-bold text-xs sm:text-sm shadow-[0_4px_0_#dba558]"
+        >
+          ✨ 한 번에 모두 뒤집기
+        </button>
+
+        <button
+          type="button"
+          id="reveal-confirm-btn"
+          onclick="handleRevealConfirm()"
+          class="pill-btn px-6 py-2.5 bg-gradient-to-r from-[#8cc8ff] to-[#f4a7d6] text-white font-bold text-xs sm:text-sm shadow-[0_4px_0_#9ea8e6]"
+        >
+          ✦ 확인 ✦
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       2-B. 골드 충전소 모달
+  ========================================================== -->
+  <div id="charge-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#3f4675]/50 backdrop-blur-sm p-4">
+    <div class="pastel-card w-full max-w-lg p-6">
+      <div class="relative flex items-center justify-center mb-3">
+        <span class="px-3.5 py-1 rounded-full bg-[#fff6db] border border-[#f5d27a] text-xs font-bold text-[#a86d13]">
+          ✦ STARLIGHT TREASURY ✦
+        </span>
+        <button type="button" onclick="closeChargeModal()" class="absolute right-0 w-8 h-8 rounded-full bg-[#f2f4ff] text-[#6d74a3] font-bold hover:bg-[#e2e7ff] cursor-pointer">✕</button>
+      </div>
+
+      <h2 class="text-lg sm:text-xl font-bold text-center text-[#44476a] mb-1">
+        🪙 샤샤의 골드 충전 · 교환소
+      </h2>
+      <p class="text-xs text-center text-[#7a7fa3] mb-3">
+        원하시는 골드 패키지를 선택하면 즉시 충전되며 영수증에 기록됩니다.
+      </p>
+
+      <div class="flex justify-center mb-4">
+        <span class="px-4 py-1.5 rounded-full bg-[#fff9e8] border border-[#f2cf7e] text-xs sm:text-sm font-bold text-[#d98a2b] shadow-sm">
+          🪙 현재 보유 골드: <span id="charge-modal-current-gold">0</span> G
+        </span>
+      </div>
+
+      <div class="rounded-2xl bg-[#f6fbff] border border-[#cfe3f7] p-3 mb-4">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-bold text-[#5279a7]">⭐ 별 교환소 <span class="font-normal text-[#8a9ab4]">· 1 ⭐ = 10 G</span></span>
+          <span class="text-xs font-bold text-[#5279a7]">보유 <span id="charge-modal-current-stars">0</span> ⭐</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="exchangeStars(10)" class="pill-btn py-2 text-[11px] font-bold bg-white border border-[#cfe3f7] text-[#5279a7]">10 ⭐<br><span class="text-[#d98a2b]">→ 100 G</span></button>
+          <button type="button" onclick="exchangeStars(100)" class="pill-btn py-2 text-[11px] font-bold bg-white border border-[#cfe3f7] text-[#5279a7]">100 ⭐<br><span class="text-[#d98a2b]">→ 1,000 G</span></button>
+          <button type="button" onclick="exchangeStars('all')" class="pill-btn py-2 text-[11px] font-bold bg-gradient-to-r from-[#8cc8ff] to-[#b5b8ff] text-white">전부 교환<br>⭐ → G</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 mb-4">
+        <button type="button" onclick="chargeGold(10000, '눈송이 주머니')" class="pastel-subcard p-3 text-center cursor-pointer">
+          <div class="text-2xl mb-1">❄️</div>
+          <div class="text-xs font-bold text-[#44476a]">눈송이 주머니</div>
+          <div class="text-xs sm:text-sm font-bold text-[#d98a2b] mt-0.5">+10,000 G</div>
+        </button>
+
+        <button type="button" onclick="chargeGold(50000, '별자리 보석함')" class="pastel-subcard p-3 text-center cursor-pointer">
+          <div class="text-2xl mb-1">💎</div>
+          <div class="text-xs font-bold text-[#44476a]">별자리 보석함</div>
+          <div class="text-xs sm:text-sm font-bold text-[#d98a2b] mt-0.5">+50,000 G</div>
+        </button>
+
+        <button type="button" onclick="chargeGold(100000, '은하수 성운궤')" class="pastel-subcard p-3 text-center cursor-pointer">
+          <div class="text-2xl mb-1">🌌</div>
+          <div class="text-xs font-bold text-[#44476a]">은하수 성운궤</div>
+          <div class="text-xs sm:text-sm font-bold text-[#d98a2b] mt-0.5">+100,000 G</div>
+        </button>
+
+        <button type="button" onclick="chargeGold(500000, '북극성 VIP팩')" class="pastel-subcard p-3 text-center cursor-pointer bg-gradient-to-br from-[#fff9e6] to-[#fff0f8] border-[#f2c48d]">
+          <div class="text-2xl mb-1">👑</div>
+          <div class="text-xs font-bold text-[#44476a]">북극성 VIP팩</div>
+          <div class="text-xs sm:text-sm font-bold text-[#d98a2b] mt-0.5">+500,000 G</div>
+        </button>
+      </div>
+
+      <div class="flex gap-2 mb-3.5">
+        <input
+          id="custom-gold-input"
+          type="number"
+          inputmode="numeric"
+          min="100"
+          max="10000000"
+          step="100"
+          placeholder="직접 입력 (최소 100 G)"
+          class="flex-1 px-4 py-2.5 rounded-full bg-[#f8f9ff] border-2 border-[#c7d3ff] text-base sm:text-sm font-bold text-[#44476a] focus:outline-none"
+        />
+        <button
+          type="button"
+          onclick="chargeCustomGold()"
+          class="pill-btn px-5 py-2.5 bg-gradient-to-r from-[#ffe18c] to-[#ffc56e] text-[#6e4713] font-bold text-xs sm:text-sm shadow-[0_3px_0_#dba556] shrink-0"
+        >
+          충전하기
+        </button>
+      </div>
+
+      <!-- 일회용 비밀 쿠폰 코드 입력 영역 (접이식 토글) -->
+      <div class="pt-3 border-t-2 border-dashed border-[#e3e8ff]">
+        <div class="flex justify-center">
+          <button
+            type="button"
+            onclick="toggleSecretCouponBox()"
+            class="pill-btn px-4 py-1.5 bg-[#fff5fb] border border-[#f2c2e0] text-[11px] sm:text-xs font-bold text-[#b85c94] flex items-center gap-1.5 shadow-sm"
+          >
+            <span>🔑</span>
+            <span>SECRET CODE</span>
+            <span id="secret-coupon-arrow" class="text-[10px]">▾</span>
+          </button>
+        </div>
+
+        <div id="secret-coupon-box" class="hidden mt-2.5">
+          <div class="flex gap-2">
+            <input
+              id="secret-coupon-input"
+              type="text"
+              maxlength="30"
+              placeholder="SECRET CODE 입력"
+              class="flex-1 px-4 py-2.5 rounded-full bg-[#fff7fc] border-2 border-[#f2c2e0] text-base sm:text-sm font-bold text-[#44476a] placeholder-[#c99cb8] focus:outline-none"
+            />
+            <button
+              type="button"
+              onclick="redeemSecretCoupon()"
+              class="pill-btn px-5 py-2.5 bg-gradient-to-r from-[#f6a5d5] to-[#b5b8ff] text-white font-bold text-xs sm:text-sm shadow-[0_3px_0_#a393db] shrink-0"
+            >
+              코드 입력
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       4. 아이템 상세 & 전용 프롬프트 복사 · 장착 · 판매 모달
+  ========================================================== -->
+  <div id="detail-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-[#3f4675]/50 backdrop-blur-sm p-4">
+    <div class="pastel-card w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-1.5">
+          <span id="detail-rarity-badge" class="px-3 py-0.5 rounded-full text-xs font-bold">SSR</span>
+          <span id="detail-category-badge" class="px-3 py-0.5 rounded-full bg-[#f2f5ff] border border-[#d5deff] text-xs font-bold text-[#5b67a8]">👗 의상</span>
+        </div>
+        <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-[#f2f4ff] text-[#6d74a3] font-bold hover:bg-[#e2e7ff] cursor-pointer">✕</button>
+      </div>
+
+      <div class="text-center my-3">
+        <div id="detail-icon" class="text-6xl mb-2">❄️</div>
+        <h3 id="detail-name" class="text-lg sm:text-xl font-bold text-[#44476a]">아이템 이름</h3>
+        <div id="detail-box-source" class="text-xs text-[#8a90b5] mt-1">출처: 샤샤의 겨울 상자</div>
+        <div id="detail-maker" class="hidden text-[10px] text-[#a3a9c6] mt-0.5"></div>
+      </div>
+
+      <div id="detail-effect-wrap" class="hidden fx-small p-3.5 rounded-2xl bg-[#f3fbf5] border border-[#d3eddb] text-xs sm:text-sm text-[#4f6b5a] leading-relaxed mb-3"><div class="font-bold text-[#3f8a5a] mb-1">✦ 효과</div><div id="detail-effect" class="whitespace-pre-line"></div></div>
+
+      <div id="detail-desc-wrap" class="p-3.5 rounded-2xl bg-[#f7f8ff] border border-[#e0e5ff] text-xs sm:text-sm text-[#555b82] leading-relaxed mb-4">
+        <span id="detail-desc">아이템 설명</span>
+      </div>
+
+      <!-- 프롬프트 영역 (의상 & 꼬리·날개 획득 시에만 노출) -->
+      <div id="detail-prompt-section" class="hidden mb-4">
+        <div class="flex items-center justify-between mb-1.5">
+          <span id="detail-prompt-label" class="text-xs font-bold text-[#5a69b8]">✦ 전용 프롬프트</span>
+          <span id="copy-status-badge" class="hidden text-[11px] px-2.5 py-0.5 rounded-full bg-[#e3faef] text-[#2c8a65] font-bold">✔ 복사 완료!</span>
+        </div>
+        <textarea
+          id="detail-prompt-text"
+          readonly
+          rows="4"
+          class="w-full p-3 rounded-2xl bg-[#fbfcff] border-2 border-[#cdd7ff] text-base sm:text-xs text-[#44476a] leading-relaxed focus:outline-none resize-none"
+        ></textarea>
+        <button
+          type="button"
+          onclick="copyItemPrompt()"
+          class="pill-btn w-full mt-2 py-2.5 px-4 bg-gradient-to-r from-[#8cc8ff] to-[#b5b8ff] text-white font-bold text-xs sm:text-sm shadow-[0_4px_0_#8e9ce0]"
+        >
+          📋 프롬프트 복사하기
+        </button>
+      </div>
+
+      <!-- 미리보기 모드 비공개 안내 -->
+      <div id="detail-locked-prompt-notice" class="hidden mb-4 p-3.5 rounded-2xl bg-[#f5f6fc] border-2 border-dashed border-[#d4daf2] text-center text-xs text-[#7a81a8]">
+        🔒 프롬프트 비공개 (획득 전용)<br>
+        <span class="text-[11px] text-[#989fc2]">상자에서 직접 뽑아 획득하면 전용 프롬프트가 공개됩니다.</span>
+      </div>
+
+      <!-- 보유 중일 때 장착 & 판매 버튼 영역 -->
+      <div id="detail-owned-actions" class="hidden pt-3 border-t-2 border-dashed border-[#e3e8ff] space-y-2">
+        <div class="flex items-center justify-between text-xs text-[#6d74a3] px-1">
+          <span>현재 보유 수량</span>
+          <span class="font-bold text-[#44476a]"><span id="detail-owned-qty">1</span>개</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            id="detail-equip-btn"
+            onclick="toggleEquipFromDetail()"
+            class="pill-btn py-2.5 px-3 bg-[#f7ecff] border border-[#d7b2f5] text-[#7c42a8] font-bold text-xs"
+          >
+            ✨ 장착하기
+          </button>
+          <button
+            type="button"
+            id="detail-sell-btn"
+            onclick="sellFromDetail()"
+            class="pill-btn py-2.5 px-3 bg-[#fff3e6] border border-[#f5c796] text-[#bd6919] font-bold text-xs"
+          >
+            💰 1개 판매 (+200 G)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       5. 내 가방 (인벤토리) 팝업 모달
+  ========================================================== -->
+  <div id="bag-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#3f4675]/50 backdrop-blur-sm p-3 sm:p-5">
+    <div class="pastel-card w-full max-w-4xl p-5 sm:p-7 max-h-[92vh] flex flex-col">
+      <!-- 상단 헤더 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="hidden sm:inline-block px-3.5 py-1 rounded-full bg-[#eef5ff] border border-[#c2d2ff] text-xs font-bold text-[#5a69b8]">
+            ✦ MY INVENTORY ✦
+          </span>
+          <h2 class="text-base sm:text-xl font-bold text-[#44476a]">🎒 내 가방 & 착용 슬롯</h2>
+        </div>
+        <div class="flex items-center gap-2.5 ml-auto">
+          <button type="button" onclick="sellAllDuplicates()" class="text-[10px] sm:text-xs text-[#b0864f] hover:text-[#d9822b] underline cursor-pointer whitespace-nowrap">♻️ 중복 일괄 판매</button>
+          <button type="button" onclick="closeBagModal()" class="w-8 h-8 rounded-full bg-[#f2f4ff] text-[#6d74a3] font-bold hover:bg-[#e2e7ff] cursor-pointer">✕</button>
+        </div>
+      </div>
+
+      <!-- 모바일 전용: 상단 패널 접기/펼치기 -->
+      <button type="button" id="bag-panel-toggle" onclick="toggleBagPanel()" class="sm:hidden w-full mb-2.5 px-4 py-2.5 rounded-full bg-[#f2f6ff] border border-[#d5deff] text-xs font-bold text-[#5a69b8] flex items-center justify-between cursor-pointer">
+        <span>🎽 착용 슬롯 · 분류</span><span id="bag-panel-arrow">▾ 펼치기</span>
+      </button>
+      <div id="bag-top-panel" class="hidden sm:block">
+      <!-- 현재 착용 중인 3슬롯 미리보기 -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3.5 rounded-3xl bg-gradient-to-r from-[#f2f8ff] via-[#f7f2ff] to-[#fff3fa] border-2 border-[#dce3ff] mb-4">
+        <div class="bg-white/90 rounded-2xl p-3 border border-[#dbe3ff] flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[11px] font-bold text-[#6e7bc4]">👗 착용 의상</div>
+            <div id="slot-outfit-name" class="text-xs font-bold text-[#44476a] truncate mt-0.5">미착용</div>
+          </div>
+          <button type="button" onclick="unequipCategory('outfit')" class="text-[11px] px-2.5 py-1 rounded-full bg-[#f2f4ff] text-[#7a82ad] hover:bg-[#e4e8ff] shrink-0 cursor-pointer">해제</button>
+        </div>
+
+        <div class="bg-white/90 rounded-2xl p-3 border border-[#dbe3ff] flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[11px] font-bold text-[#6e7bc4]">🦊 꼬리 · 날개</div>
+            <div id="slot-wingtail-name" class="text-xs font-bold text-[#44476a] truncate mt-0.5">미착용</div>
+          </div>
+          <button type="button" onclick="unequipCategory('wingtail')" class="text-[11px] px-2.5 py-1 rounded-full bg-[#f2f4ff] text-[#7a82ad] hover:bg-[#e4e8ff] shrink-0 cursor-pointer">해제</button>
+        </div>
+
+        <div id="slot-title-card" class="bg-white/90 rounded-2xl p-3 border border-[#dbe3ff] flex items-center justify-between gap-2 transition-all">
+          <div class="min-w-0">
+            <div class="text-[11px] font-bold text-[#c75d99]">🏷️ 장착 칭호</div>
+            <div id="slot-title-name" class="text-xs font-bold text-[#44476a] truncate mt-0.5">미착용</div>
+          </div>
+          <button type="button" onclick="unequipCategory('title')" class="text-[11px] px-2.5 py-1 rounded-full bg-white/80 text-[#c75d99] hover:bg-white shrink-0 cursor-pointer border border-[#f5c6e2]">해제</button>
+        </div>
+      </div>
+
+      <!-- 분류 필터 & 중복 일괄 판매 버튼 -->
+      <div class="flex items-center gap-2 mb-3">
+        <div id="bag-filter-row" class="flex flex-nowrap gap-1 text-xs w-full overflow-x-auto">
+          <button type="button" id="bag-filter-all" onclick="setBagFilter('all')" class="pill-btn px-3.5 py-1.5 bg-[#8cc8ff] text-white font-bold">전체 보기</button>
+          <button type="button" id="bag-filter-outfit" onclick="setBagFilter('outfit')" class="pill-btn px-3.5 py-1.5 bg-[#f2f4ff] text-[#5e679c] font-bold">👗 의상</button>
+          <button type="button" id="bag-filter-wingtail" onclick="setBagFilter('wingtail')" class="pill-btn px-3.5 py-1.5 bg-[#f2f4ff] text-[#5e679c] font-bold">🦊 꼬리 · 날개</button>
+          <button type="button" id="bag-filter-title" onclick="setBagFilter('title')" class="pill-btn px-3.5 py-1.5 bg-[#f2f4ff] text-[#5e679c] font-bold">🏷️ 칭호</button>
+          <button type="button" id="bag-filter-consumable" onclick="setBagFilter('consumable')" class="pill-btn px-3.5 py-1.5 bg-[#f2f4ff] text-[#5e679c] font-bold">🧪 소모품</button>
+        </div>
+
+      </div>
+
+      <!-- 가방 아이템 그리드 -->
+      <button type="button" onclick="copyEquippedPrompt()" class="pill-btn w-full mb-3 py-2.5 px-4 bg-gradient-to-r from-[#8cc8ff] to-[#f4a7d6] text-white font-bold text-xs sm:text-sm">📋 착용 중인 의상 + 꼬리·날개 프롬프트 합쳐서 복사</button>
+      </div>
+      <div id="bag-items-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 overflow-y-auto p-2 pb-4 flex-1 min-h-0 auto-rows-max content-start">
+        <!-- JS 동적 렌더링 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       6. 데이터 초기화 확인 모달
+  ========================================================== -->
+  <div id="reset-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-[#3f4675]/50 backdrop-blur-sm p-4">
+    <div class="pastel-card w-full max-w-sm p-6 text-center">
+      <div class="text-4xl mb-2">⚠️</div>
+      <h3 class="text-base sm:text-lg font-bold text-[#44476a] mb-1">기록을 초기화할까요?</h3>
+      <p class="kr-wrap text-xs text-[#7a7fa3] mb-5">
+        보유 중인 모든 아이템, 골드, 결과지 통계와 농장 데이터(별·시설·펫)까지 상점과 농장 모두 삭제되고 초기 상태로 돌아갑니다.
+      </p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="closeResetModal()" class="pill-btn py-2.5 px-4 bg-[#f2f4ff] text-[#646c9c] font-bold text-xs">
+          취소
+        </button>
+        <button type="button" onclick="confirmResetData()" class="pill-btn py-2.5 px-4 bg-[#ff8fb1] text-white font-bold text-xs">
+          초기화하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       7. 골드 부족 안내 모달
+  ========================================================== -->
+  <div id="insufficient-modal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-[#3f4675]/50 backdrop-blur-sm p-4">
+    <div class="pastel-card w-full max-w-sm p-6 text-center">
+      <div class="text-4xl mb-2">🪙</div>
+      <h3 class="text-base sm:text-lg font-bold text-[#44476a] mb-1">골드가 부족해요!</h3>
+      <p id="insufficient-msg" class="text-xs text-[#7a7fa3] mb-5 leading-relaxed">
+        개봉에 필요한 골드가 부족합니다.<br>골드 충전소에서 골드를 충전할까요?
+      </p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="closeInsufficientModal()" class="pill-btn py-2.5 px-4 bg-[#f2f4ff] text-[#646c9c] font-bold text-xs">
+          닫기
+        </button>
+        <button type="button" onclick="goChargeFromInsufficient()" class="pill-btn py-2.5 px-4 bg-gradient-to-r from-[#ffe18c] to-[#ffc56e] text-[#6e4713] font-bold text-xs shadow-[0_3px_0_#dba556]">
+          ✦ 골드 충전소 열기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       8. 관리자 인증 & 해제 모달
+  ========================================================== -->
+  <div id="admin-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-[#3f4675]/55 backdrop-blur-sm p-4">
+    <div class="pastel-card w-full max-w-sm p-6 text-center">
+      <div class="text-3xl mb-2">💖</div>
+      <h3 id="admin-modal-title" class="text-base sm:text-lg font-bold text-[#44476a] mb-1">비밀 관리자 모드</h3>
+      <p id="admin-modal-desc" class="text-xs font-bold text-[#c45b86] mb-4">
+        🚫 관리자 외에 출입금지
+      </p>
+
+      <div id="admin-login-box">
+        <input
+          id="admin-password-input"
+          type="password"
+          inputmode="numeric"
+          maxlength="12"
+          placeholder="비밀번호 입력"
+          class="w-full px-4 py-2.5 rounded-full bg-[#f8f9ff] border-2 border-[#c7d3ff] text-center text-base sm:text-sm font-bold text-[#44476a] focus:outline-none mb-3"
+        />
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="closeAdminModal()" class="pill-btn py-2.5 px-4 bg-[#f2f4ff] text-[#646c9c] font-bold text-xs">
+            취소
+          </button>
+          <button type="button" onclick="submitAdminPassword()" class="pill-btn py-2.5 px-4 bg-gradient-to-r from-[#f5a7d6] to-[#a9c4ff] text-white font-bold text-xs">
+            인증하기
+          </button>
+        </div>
+      </div>
+
+      <div id="admin-logout-box" class="hidden grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="closeAdminModal()" class="pill-btn py-2.5 px-4 bg-[#f2f4ff] text-[#646c9c] font-bold text-xs">
+          유지하기
+        </button>
+        <button type="button" onclick="disableAdminMode()" class="pill-btn py-2.5 px-4 bg-[#ff8fb1] text-white font-bold text-xs">
+          관리자 모드 끄기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       9. 모바일 & 기기 간 세이브 백업 / 불러오기 모달
+  ========================================================== -->
+  <div id="save-backup-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-[#3f4675]/55 backdrop-blur-sm p-4">
+    <div class="pastel-card w-full max-w-md p-6">
+      <div class="relative flex items-center justify-center mb-3">
+        <span class="px-3 py-1 rounded-full bg-[#eef5ff] border border-[#c2d2ff] text-[11px] sm:text-xs font-bold text-[#5a69b8] whitespace-nowrap">
+          ✦ MOBILE & CLOUD BACKUP ✦
+        </span>
+        <button type="button" onclick="closeSaveBackupModal()" class="absolute right-0 w-8 h-8 rounded-full bg-[#f2f4ff] text-[#6d74a3] font-bold hover:bg-[#e2e7ff] cursor-pointer">✕</button>
+      </div>
+
+      <h3 class="text-base sm:text-lg font-bold text-center text-[#44476a] mb-1">
+        💾 세이브 데이터 백업 & 복구
+      </h3>
+      <div class="kr-wrap text-[11px] sm:text-xs text-center text-[#7a7fa3] mb-4 leading-relaxed space-y-1.5">
+        <p>모바일 인앱 브라우저(카톡 등)를 닫거나 다른 기기로 옮길 때, 세이브 코드를 복사해 보관하면 언제든 그대로 복구할 수 있어요!</p>
+        <p class="font-bold text-[#5a69b8]">상점과 농장 데이터가 함께 저장·복구되니, 한쪽에서만 복사해도 둘 다 복사돼요.</p>
+      </div>
+
+      <div class="mb-3">
+        <label class="block text-xs font-bold text-[#5a69b8] mb-1.5">✦ 내 세이브 코드 (복사하거나 붙여넣기)</label>
+        <textarea
+          id="save-code-textarea"
+          rows="4"
+          placeholder="코드를 복사해 두었다면 [코드로 불러오기]만 누르세요. 자동으로 읽어와요"
+          class="w-full p-3 rounded-2xl bg-[#fbfcff] border-2 border-[#cdd7ff] text-base sm:text-[11px] text-[#44476a] break-all focus:outline-none resize-none"
+        ></textarea>
+        <p class="kr-wrap mt-1.5 text-[10px] text-[#8b9cba] leading-relaxed">💡 복사해 둔 코드가 있다면 <b>[코드로 불러오기]</b>만 누르세요. 클립보드에서 자동으로 읽어와요. (브라우저가 허용 여부를 물으면 &lsquo;허용&rsquo;을 눌러주세요. 읽을 수 없는 환경이면 위 칸을 비우고 붙여넣은 뒤 다시 눌러주세요.)</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          onclick="copySaveCode()"
+          class="pill-btn py-2.5 px-2 whitespace-nowrap bg-gradient-to-r from-[#8cc8ff] to-[#b5b8ff] text-white font-bold text-xs shadow-[0_3px_0_#8e9ce0]"
+        >
+          📋 세이브 코드 복사
+        </button>
+        <button
+          type="button"
+          onclick="smartImportSaveCode()"
+          class="pill-btn py-2.5 px-2 whitespace-nowrap bg-gradient-to-r from-[#f5a7d6] to-[#ffb88c] text-white font-bold text-xs shadow-[0_3px_0_#c98ea8]"
+        >
+          📥 코드로 불러오기
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 mt-2.5">
+        <button
+          type="button"
+          onclick="downloadSaveFile()"
+          class="pill-btn py-2.5 px-2 whitespace-nowrap bg-[#eef5ff] border border-[#c2d2ff] text-[#5a69b8] font-bold text-xs"
+        >
+          📁 파일로 저장
+        </button>
+        <button
+          type="button"
+          onclick="document.getElementById('save-file-input').click()"
+          class="pill-btn py-2.5 px-2 whitespace-nowrap bg-[#fff5fb] border border-[#f2c2e0] text-[#b85c94] font-bold text-xs"
+        >
+          📂 파일 불러오기
+        </button>
+        <input id="save-file-input" type="file" accept=".txt,.json,text/plain,application/json" class="hidden" onchange="importSaveFile(this)" />
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       10. 모바일 전용 하단 빠른 이동 내비게이션 바
+  ========================================================== -->
+
+
+  <!-- =========================================================
+       11. 천만 골드 달성 VVIP 특별 칭호 "빠밤!" 등장 모달
+  ========================================================== -->
+  <div id="vvip-title-modal" class="fixed inset-0 z-[85] hidden items-center justify-center bg-[#2e3359]/65 backdrop-blur-md p-4">
+    <div class="pastel-card w-full max-w-md p-6 sm:p-8 text-center relative overflow-hidden border-4 border-[#f5b942] shadow-[0_0_45px_rgba(255,210,90,0.85)]">
+      <!-- 반짝이 코너 장식 -->
+      <span class="absolute top-3 left-4 text-lg text-[#f5b942] animate-ping">✦</span>
+      <span class="absolute top-3 right-4 text-lg text-[#f48fb1] animate-ping">✦</span>
+      <span class="absolute bottom-3 left-4 text-lg text-[#7cc4fa] animate-ping">✦</span>
+      <span class="absolute bottom-3 right-4 text-lg text-[#f5b942] animate-ping">✦</span>
+
+      <div class="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-gradient-to-r from-[#fff3b0] via-[#ffd6ec] to-[#d6eeff] border-2 border-[#f5b942] text-xs font-bold text-[#6e3b06] shadow-sm mb-3">
+        <span>👑</span>
+        <span>10,000,000 G ACHIEVEMENT</span>
+        <span>👑</span>
+      </div>
+
+      <div class="text-5xl sm:text-6xl my-2 box-float select-none">🎉👑✨</div>
+
+      <h2 class="text-xl sm:text-2xl font-bold text-[#44476a] mb-1">
+        빠밤~! 천만 골드 달성!
+      </h2>
+      <p class="text-xs sm:text-sm text-[#6f759c] mb-4">
+        샤샤의 비밀상점에 전설적인 대부호가 등장했습니다!<br>
+        눈부신 한정 특별 칭호가 해금되었습니다!
+      </p>
+
+      <!-- 삐까뻔쩍 칭호 미리보기 쇼케이스 -->
+      <div class="p-4 rounded-3xl bg-gradient-to-b from-[#fffbef] to-[#fff2fa] border-2 border-[#f5c96b] mb-5">
+        <div class="text-[11px] font-bold text-[#b87a14] mb-2">✦ 획득한 초특급 한정 칭호 ✦</div>
+        <div class="inline-block px-4 py-2 rounded-full text-sm sm:text-base font-bold title-badge-VVIP">
+          <span class="vvip-fancy-text">👑 [샤샤의 특별손님] ✨</span>
+        </div>
+        <p class="text-[11px] text-[#8a7d99] mt-2.5">
+          ※ 영구 소장 칭호이며 지금 바로 닉네임 앞에 자동 장착됩니다!
+        </p>
+      </div>
+
+      <button
+        type="button"
+        onclick="closeVvipTitleModal()"
+        class="pill-btn w-full py-3.5 px-6 bg-gradient-to-r from-[#ffd666] via-[#ff9ec7] to-[#8cc8ff] text-[#4a2605] font-bold text-sm sm:text-base shadow-[0_5px_0_#d49b3b]"
+      >
+        ✨ 눈부신 칭호 장착하고 계속하기 ✨
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       JavaScript 로직 전체
+  ========================================================== -->
+  <script src="data/constants.js"></script>
+  <script src="data/food.js"></script>
+  <script src="data/boxes/base.js"></script>
+  <script src="data/boxes/winter.js"></script>
+  <script src="data/boxes/titles.js"></script>
+  <script src="data/boxes/mystery.js"></script>
+  <script src="data/special-titles.js"></script>
+  <script src="secrets.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
