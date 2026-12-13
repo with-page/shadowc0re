@@ -58,3 +58,15 @@ const GOURMET_ID = 'star_title_gourmet';
 const GOURMET_TARGETS = GACHA_BOXES.flatMap(b => b.items).filter(it => it.category === 'consumable').map(it => it.id);
 ITEM_MASTER_MAP[GOURMET_ID] = { id: GOURMET_ID, name: '미식가', category: 'title', rarity: 'STAR', icon: '🍽️', boxId: -6, boxName: '히든 업적', isMystery: false, description: '아르케인의 모든 소모품을 한 번씩 맛본 자에게만 주어지는 히든 칭호입니다.' };
 ITEM_MASTER_MAP[STAR_HIDDEN_ID] = { id: STAR_HIDDEN_ID, name: '별들의 주인', category: 'title', rarity: 'STAR', icon: '🌠', boxId: -6, boxName: '히든 업적', isMystery: false, description: '일곱 개의 별 칭호를 모두 모은 자에게만 나타나는 히든 칭호입니다.' };
+
+// 누적 사용 금액 칭호 (state.totalSpent 기준 · 판매/가챠 풀에는 포함되지 않음)
+const SPEND_TITLES = [
+  { id: 'spend_title_300k', at: 300000,   name: '코코가 기억하는 손님',      icon: '👛', description: '샤샤의 비밀상점에서 누적 300,000 G를 사용해, 코코가 얼굴과 이름을 기억해 주는 단골손님에게 주어지는 칭호입니다.' },
+  { id: 'spend_title_1m',   at: 1000000,  name: '키스가 인정한 소비왕',      icon: '💋', description: '샤샤의 비밀상점에서 누적 1,000,000 G를 사용해, 키스도 인정한 소비왕에게 주어지는 칭호입니다.' },
+  { id: 'spend_title_3m',   at: 3000000,  name: '셰인의 관심을 끈',          icon: '💎', description: '샤샤의 비밀상점에서 누적 3,000,000 G를 사용해, 셰인의 눈길까지 사로잡은 큰손에게 주어지는 칭호입니다.' },
+  { id: 'spend_title_5m',   at: 5000000,  name: '말랑의 든든한 후원자',      icon: '🧸', description: '샤샤의 비밀상점에서 누적 5,000,000 G를 사용해, 말랑이 가장 의지하는 든든한 후원자에게 주어지는 칭호입니다.' },
+  { id: 'spend_title_10m',  at: 10000000, name: '별빛 상점의 살아있는 전설', icon: '🌌', description: '샤샤의 비밀상점에서 누적 10,000,000 G를 사용해, 상점의 살아있는 전설이 된 손님에게 주어지는 칭호입니다.' }
+];
+SPEND_TITLES.forEach(({ id, name, icon, description }) => {
+  ITEM_MASTER_MAP[id] = { id, name, category: 'title', rarity: 'STAR', icon, boxId: -8, boxName: '누적 사용 금액 업적', isMystery: false, description };
+});
