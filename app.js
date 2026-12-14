@@ -3219,7 +3219,7 @@
 
     function checkCollectionAchievements() {
       const collectibleIds = GACHA_BOXES.flatMap(box => box.items.map(item => item.id));
-      const complete = collectibleIds.every(id => (state.inventory[id] || 0) > 0);
+      const complete = collectibleIds.every(id => (state.inventory[id] || 0) > 0 || (state.everObtained && state.everObtained[id]));
       if (complete && !state.collectorTitleAwarded) {
         state.collectorTitleAwarded = true;
         state.inventory[COLLECTOR_TITLE_ID] = 1;
