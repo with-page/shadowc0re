@@ -203,7 +203,7 @@ GACHA_BOXES.push({
     // --- 시크릿 SR: 추가 글램·시스루 컬렉션 ---
     {
       id: 'mys_sr_m_chain_mesh_coat',
-      name: '블랙 다이아 체인 메쉬 롱코트',
+      name: '블랙 다이아 체인 메쉬 롱코트 (남)',
       category: 'outfit',
       rarity: 'SR',
       icon: '🖤',
@@ -212,7 +212,7 @@ GACHA_BOXES.push({
     },
     {
       id: 'mys_sr_m_velvet_harness_cape',
-      name: '자수정 벨벳 하네스 케이프 룩',
+      name: '자수정 벨벳 하네스 케이프 룩 (남)',
       category: 'outfit',
       rarity: 'SR',
       icon: '💜',
@@ -221,7 +221,7 @@ GACHA_BOXES.push({
     },
     {
       id: 'mys_sr_f_crystal_web_catsuit',
-      name: '크리스탈 웹 시스루 오버레이 룩',
+      name: '크리스탈 웹 시스루 오버레이 룩 (여)',
       category: 'outfit',
       rarity: 'SR',
       icon: '💎',
@@ -230,7 +230,7 @@ GACHA_BOXES.push({
     },
     {
       id: 'mys_sr_f_rose_lace_mini',
-      name: '루비 로즈 레이스 시스루 미니드레스',
+      name: '루비 로즈 레이스 시스루 미니드레스 (여)',
       category: 'outfit',
       rarity: 'SR',
       icon: '🌹',
