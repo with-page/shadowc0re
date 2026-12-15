@@ -1120,7 +1120,7 @@
         return `<div class="flex items-center gap-2 p-2 rounded-2xl bg-white border border-[#e4e8ff]">
           <span class="text-2xl">${esc(it.icon || '🍽️')}</span>
           <div class="flex-1 min-w-0"><div class="text-xs font-bold text-[#44476a] truncate">${esc(it.name)}</div><div class="text-[10px] text-[#8a90b5]">x${state.inventory[id]}</div></div>
-          <button type="button" onclick="feedFromPicker('${esc(id)}')" class="pill-btn px-3 py-1.5 bg-gradient-to-r from-[#ffd28c] to-[#ffb08c] text-white font-bold text-xs shrink-0">먹이기</button>
+          <button type="button" onclick="feedFromPicker('${esc(id)}')" class="pill-btn px-3 py-1.5 bg-gradient-to-r from-[#f4a7d6] to-[#ffc9a8] text-white font-bold text-xs shrink-0">먹이기</button>
         </div>`;
       }).join('');
       ov.innerHTML = `<div class="pastel-card w-full max-w-sm p-5 max-h-[80vh] flex flex-col">
@@ -1698,7 +1698,7 @@
       if (!ov) {
         ov = document.createElement('div');
         ov.id = 'star-shop-modal';
-        ov.className = 'fixed inset-0 z-[95] flex items-center justify-center bg-[#3f4675]/55 backdrop-blur-sm p-4';
+        ov.className = 'fixed inset-0 z-[95] flex items-center justify-center bg-[#3f4675]/50 backdrop-blur-sm p-3 sm:p-5';
         ov.addEventListener('click', e => { if (e.target === ov) closeStarShop(); });
         document.body.appendChild(ov);
       }
@@ -1721,40 +1721,50 @@
       _starShopSig = sig;
       const prevList = ov.querySelector('[data-shop-list]');
       const prevScroll = prevList ? prevList.scrollTop : 0;
-      const rows = STAR_SHOP.map(s => {
+      const cards = STAR_SHOP.map(s => {
         const it = ITEM_MASTER_MAP[s.id];
         if (!it) return '';
         const cnt = bought[s.id] || 0;
         const soldOut = !!s.limit && cnt >= s.limit;
         const can = f.stars >= s.price;
         const open = _starShopOpenId === s.id;
-        const tag = s.limit ? ` <span class="text-[10px] font-bold text-[#c75d99]">${s.limit}회 한정${cnt ? ` · ${cnt}/${s.limit}` : ''}</span>` : '';
+        const safeRarity = RARITY_LABELS[it.rarity] ? it.rarity : 'N';
+        const rInfo = RARITY_LABELS[safeRarity];
+        const sp = isSp(it.rarity);
+        const limitTag = s.limit ? `${s.limit}회 한정${cnt ? ` · ${cnt}/${s.limit}` : ''}` : '';
+        const btnCls = soldOut
+          ? 'bg-white/90 text-[#5a6399] border border-[#cfd8ff] opacity-60 cursor-default'
+          : (can ? 'bg-[#fff3e3] text-[#b86414] border border-[#f5c793] cursor-pointer' : 'bg-white/90 text-[#5a6399] border border-[#cfd8ff] opacity-70 cursor-pointer');
         const btn = soldOut
-          ? `<button type="button" disabled class="pill-btn px-3.5 py-1.5 bg-[#f4f5fa] border border-[#e1e4f0] text-[#a0a6c0] text-xs font-bold shrink-0 cursor-default">완료</button>`
-          : `<button type="button" onclick="buyStarShopItem('${s.id}')" class="pill-btn px-3.5 py-1.5 ${can ? 'bg-[#fff5e9] border border-[#f1dfc2] text-[#a47c4c]' : 'bg-[#f4f5fa] border border-[#e1e4f0] text-[#a0a6c0]'} text-xs font-bold shrink-0">구매</button>`;
-        return `<div class="rounded-2xl bg-white border border-[#e4e8ff] overflow-hidden">
-          <div class="flex items-center gap-2 p-2.5">
-            <button type="button" onclick="toggleStarShopDesc('${s.id}')" aria-expanded="${open}" class="flex items-center gap-2.5 flex-1 min-w-0 text-left cursor-pointer">
-              <span class="text-2xl shrink-0" aria-hidden="true">${it.icon || '✦'}</span>
-              <span class="min-w-0 flex-1">
-                <span class="block text-[13px] font-bold text-[#44476a] leading-snug">${it.name}${tag}</span>
-                <span class="block text-[11px] font-bold ${can ? 'text-[#a58a55]' : 'text-[#a0a6c0]'} mt-0.5">${s.price.toLocaleString('ko-KR')} ⭐ <span class="font-normal text-[#8c98b4]">· 보유 x${state.inventory[s.id] || 0}</span></span>
-              </span>
-              <span class="text-[#9aa3d0] text-xs shrink-0">${open ? '▴' : '▾'}</span>
+          ? `<button type="button" disabled class="w-full min-h-[36px] py-2 px-2 rounded-full font-bold ${btnCls}">구매 완료</button>`
+          : `<button type="button" onclick="buyStarShopItem('${s.id}')" class="w-full min-h-[36px] py-2 px-2 rounded-full font-bold ${btnCls}">구매 · ${s.price.toLocaleString('ko-KR')} ⭐</button>`;
+        return `<div class="inv-card p-3 rounded-2xl flex flex-col justify-between gap-2 min-w-0 ${sp ? 'title-badge-' + it.rarity : `rarity-${safeRarity}`}" data-r="${safeRarity}">
+          <div class="relative z-10 min-w-0">
+            <div class="flex items-center justify-between gap-1 mb-1.5">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${rInfo.badge}">${safeRarity}</span>
+              <span class="px-2 py-0.5 rounded-full bg-white/90 text-[10px] font-bold text-[#5a6399] border border-[#dce2ff]">보유 x${state.inventory[s.id] || 0}</span>
+            </div>
+            <button type="button" onclick="toggleStarShopDesc('${s.id}')" aria-expanded="${open}" class="w-full text-center py-1.5 cursor-pointer group">
+              <div class="text-3xl mb-1 group-hover:scale-110 transition-transform">${it.icon || '✦'}</div>
+              <div class="text-xs font-bold text-[#44476a] whitespace-normal break-keep leading-snug min-h-[40px] flex items-center justify-center"><span class="${sp ? 'vvip-fancy-text' : ''}">${it.name}</span></div>
+              ${limitTag ? `<div class="text-[10px] font-bold text-[#c75d99] mt-0.5">${limitTag}</div>` : ''}
+              <div class="text-[10px] text-[#7a7fa3] mt-1">${open ? '▴ 설명 닫기' : '▾ 설명 보기'}</div>
             </button>
-            ${btn}
+            ${open ? `<div class="mt-1 rounded-xl bg-white/80 p-2 text-left text-[11px] text-[#5a6399] leading-relaxed">${it.description || ''}</div>` : ''}
           </div>
-          ${open ? `<div class="px-3 pb-3 pt-2 border-t border-[#eef0ff] text-[11px] text-[#8290aa] leading-relaxed">${it.description || ''}</div>` : ''}
+          <div class="relative z-10 flex flex-col gap-1.5 mt-2 pt-2 border-t border-black/5 text-xs">${btn}</div>
         </div>`;
       }).join('');
-      ov.innerHTML = `<div class="pastel-card w-full max-w-md p-5 max-h-[85vh] flex flex-col">
-        <div class="flex items-center justify-between gap-2 mb-1">
-          <h3 class="font-bold text-base text-[#44476a]">🛍️ 별 상점</h3>
-          <button type="button" onclick="closeStarShop()" class="text-xs px-2.5 py-1 rounded-full bg-[#f2f4ff] text-[#646c9c] font-bold cursor-pointer">닫기</button>
+      ov.innerHTML = `<div class="pastel-card w-full max-w-4xl p-5 sm:p-7 max-h-[92vh] flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <h3 class="text-base sm:text-xl font-bold text-[#44476a]">🛍️ 별 상점</h3>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#fff8e8] border border-[#f1dfb7] text-[11px] sm:text-xs font-bold text-[#a58a55]">보유 별 <span class="text-[#b37b2b]">${Math.floor(f.stars).toLocaleString('ko-KR')} ⭐</span></span>
+            <button type="button" onclick="closeStarShop()" class="text-xs px-3 py-1.5 rounded-full bg-[#f2f4ff] text-[#646c9c] font-bold cursor-pointer">닫기</button>
+          </div>
         </div>
-        <div class="mb-2"><span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#fff8e8] border border-[#f1dfb7] text-[11px] font-bold text-[#a58a55]">보유 별 <span class="text-[#b37b2b]">${Math.floor(f.stars).toLocaleString('ko-KR')} ⭐</span></span></div>
-        <p class="text-[10px] text-[#8b9cba] mb-3">이름을 누르면 설명이 나와요. 구매한 상품은 가방에 들어오고, 물약과 SSS 펫 교환권은 직접 사용하고 나머지 이용권은 운영진에게 가방 화면을 보여주세요.</p>
-        <div data-shop-list class="overflow-y-auto flex flex-col gap-2 pb-1">${rows}</div>
+        <p class="text-[10px] sm:text-xs text-[#8a90b5] mb-3">이름을 누르면 설명이 나와요. 구매한 상품은 가방에 들어오고, 물약과 SSS 펫 교환권은 직접 사용하고 나머지 이용권은 운영진에게 가방 화면을 보여주세요.</p>
+        <div data-shop-list class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 overflow-y-auto p-2 pb-4 flex-1 min-h-0 auto-rows-max content-start items-start">${cards}</div>
       </div>`;
       const nl = ov.querySelector('[data-shop-list]');
       if (nl) nl.scrollTop = prevScroll;
