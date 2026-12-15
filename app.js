@@ -36,6 +36,32 @@
     ].forEach(([id, name, icon, description]) => {
       ITEM_MASTER_MAP[id] = { id, name, category: 'consumable', rarity: 'STAR', icon, boxId: -6, boxName: '히든 업적 보상', isMystery: false, description };
     });
+    // 별 상점: 농장에서 모은 ⭐로 사는 상품. 가격(price)과 구매 제한(limit)은 여기서만 고치면 돼요.
+    // name/icon/description이 없는 항목(물약)은 이미 있는 아이템을 그대로 판매해요.
+    const STAR_SHOP = [
+      { id: 'ticket_coco_grace', name: '코코의 가호', icon: '🐹', price: 1004, limit: 1,
+        description: '애정이 1000% 증가하는 코코의 가호입니다. 1회만 구매할 수 있어요. 운영진에게 이 화면을 보여주세요.' },
+      { id: 'mys_r_potion_mp', price: 3000 },       // 수확 요정의 비약 (기존 아이템)
+      { id: 'mys_r_potion_hp', price: 5000 },       // 별빛 영양제 (기존 아이템)
+      { id: 'ticket_shane_blessing_10', name: '셰인의 축복 (레벨업 +10)', icon: '✨', price: 50000, limit: 1,
+        description: '레벨이 10 오르는 셰인의 축복 이용권입니다. 1회만 구매할 수 있어요. 운영진에게 이 화면을 보여주세요.' },
+      { id: 'ticket_kiss_grace', name: '키스의 가호', icon: '🎯', price: 200000, limit: 1,
+        description: '크리티컬이 5% 증가하는 키스의 가호입니다. 1회만 구매할 수 있어요. 운영진에게 이 화면을 보여주세요.' },
+      { id: 'ticket_malang_grace', name: '말랑의 가호', icon: '🛡️', price: 200000, limit: 1,
+        description: '영구적으로 방어력이 10% 증가하는 말랑의 가호입니다. 1회만 구매할 수 있어요. 운영진에게 이 화면을 보여주세요.' },
+      { id: 'ticket_custom_weapon_skin', name: '커스텀 무기 스킨 제작권', icon: '🗡️', price: 300000,
+        description: '원하는 콘셉트로 무기 스킨을 직접 주문 제작할 수 있는 이용권입니다. 원하는 디자인과 함께 운영진에게 이 화면을 보여주세요.' },
+      { id: 'ticket_jump_100', name: '100레벨 점핑권', icon: '🚀', price: 500000, limit: 2,
+        description: '캐릭터를 100레벨로 점핑시켜 주는 이용권입니다. 최대 2회까지만 구매할 수 있어요. 운영진에게 이 화면을 보여주세요.' },
+      { id: 'ticket_sss_pet', name: 'SSS 펫 교환권', icon: '🐾', price: 800000,
+        description: '가방에서 사용하면 펫의 종족과 외형 테마가 랜덤으로 정해져요. 결과는 이미지 생성용 프롬프트로 복사할 수도 있어요.' },
+      { id: 'ticket_char_slot', name: '캐릭터 슬롯 확장권', icon: '🧑‍🤝‍🧑', price: 1000000,
+        description: '캐릭터 슬롯을 하나 늘려 주는 이용권입니다. 운영진에게 이 화면을 보여주세요.' }
+    ];
+    STAR_SHOP.forEach(s => {
+      if (ITEM_MASTER_MAP[s.id] || !s.name) return;
+      ITEM_MASTER_MAP[s.id] = { id: s.id, name: s.name, category: 'consumable', rarity: 'STAR', icon: s.icon, boxId: -8, boxName: '별 상점', isMystery: false, description: s.description };
+    });
     const STAR_IDS = [COLLECTOR_TITLE_ID, STAR_SECRET_TITLE_ID, REFUND_MILLION_TITLE_ID, STAR_NIGHT_ID, STAR_HUNDRED_ID, STAR_GIFT_ID, STAR_SEED_ID];
 
     // -----------------------------------------------------------
@@ -65,6 +91,8 @@
         tutorialSeen: false,
         gourmetAwarded: false,
         everObtained: {},
+        starShop: {},
+        sssPetLog: [],
         pity: { 0: 0, 1: 0, 2: 0 },
         equipped: { outfit: null, wingtail: null, title: null },
         history: [],
@@ -80,6 +108,8 @@
     let state = createDefaultState();
 
     let currentBagFilter = 'all';
+    let bagSearchQuery = '';
+    const bagRarityFilter = new Set();   // 비어 있으면 전체 등급
     let currentDetailItemId = null;
     let isAdminMode = false;
     let lastPullBoxId = 0;
@@ -207,6 +237,12 @@
       o.farm = sanitizeFarmState(p.farm);
       o.tutorialSeen = !!p.tutorialSeen;
       o.gourmetAwarded = !!p.gourmetAwarded;
+      o.sssPetLog = (Array.isArray(p.sssPetLog) ? p.sssPetLog : []).slice(0, 10).map(x => {
+        const t = (k, len = 120) => String((x && x[k]) || '').slice(0, len);
+        return { icon: t('icon', 8), species: t('species'), color: t('color'), pattern: t('pattern'), eyes: t('eyes'), accessory: t('accessory'), mood: t('mood'), size: t('size'), prompt: t('prompt', 700), time: t('time', 10) };
+      }).filter(x => x.species);
+      o.starShop = {};
+      STAR_SHOP.forEach(s => { const c = n(p.starShop && p.starShop[s.id], 1000); if (c > 0) o.starShop[s.id] = c; });
       o.everObtained = {};
       [p.everObtained, p.consumableSeen].forEach(src => Object.keys(src || {}).forEach(id => { if (ITEM_MASTER_MAP[id]) o.everObtained[id] = 1; }));
       o.bgmEnabled = !!p.bgmEnabled;
@@ -999,6 +1035,8 @@
     const PET_DECAY_PER_MS = PET_SATIETY_DECAY_PER_HOUR / 3600000;
 
     // 음식 소모품: 이용자가 만든 요리(maker가 있는 소모품). 염색약·이용권·물약은 해당 없음
+    // 염색약: 중복 일괄 판매에서 제외
+    function isDyeItem(item) { return !!(item && item.category === 'consumable' && (/_dye_/.test(item.id) || String(item.name || '').includes('염색약'))); }
     function isPetFood(item) { return !!(item && item.category === 'consumable' && item.maker && !item.farmBuff); }
 
     function petSatietyAt(t, f = ensureFarmState()) {
@@ -1047,6 +1085,58 @@
       playSfx('coin');
       showToast(`🍖 ${pet}에게 [${item.name}]을(를) 먹였어요! 포만감 ${Math.round(cur)}% → ${Math.round(f.satiety)}%`);
       return true;
+    }
+
+    function petFoodList() {
+      return Object.keys(state.inventory)
+        .filter(id => (state.inventory[id] || 0) > 0 && isPetFood(ITEM_MASTER_MAP[id]))
+        .sort((a, b) => String(ITEM_MASTER_MAP[a].name).localeCompare(String(ITEM_MASTER_MAP[b].name), 'ko'));
+    }
+    function openPetFoodPicker() {
+      playSfx('click');
+      if (!petFoodList().length) { showToast('🍖 가방에 펫에게 먹일 음식이 없어요.'); return; }
+      let ov = document.getElementById('pet-food-picker');
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'pet-food-picker';
+        ov.className = 'fixed inset-0 z-[95] flex items-center justify-center bg-[#3f4675]/55 backdrop-blur-sm p-4';
+        ov.addEventListener('click', e => { if (e.target === ov) closePetFoodPicker(); });
+        document.body.appendChild(ov);
+      }
+      renderPetFoodPicker();
+    }
+    function closePetFoodPicker() { const ov = document.getElementById('pet-food-picker'); if (ov) ov.remove(); }
+    function renderPetFoodPicker() {
+      const ov = document.getElementById('pet-food-picker');
+      if (!ov) return;
+      const ids = petFoodList();
+      if (!ids.length) { closePetFoodPicker(); return; }
+      const f = ensureFarmState();
+      const pet = f.petName || '코코';
+      const sat = Math.round(petSatietyAt(Date.now(), f));
+      const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const rows = ids.map(id => {
+        const it = ITEM_MASTER_MAP[id];
+        return `<div class="flex items-center gap-2 p-2 rounded-2xl bg-white border border-[#e4e8ff]">
+          <span class="text-2xl">${esc(it.icon || '🍽️')}</span>
+          <div class="flex-1 min-w-0"><div class="text-xs font-bold text-[#44476a] truncate">${esc(it.name)}</div><div class="text-[10px] text-[#8a90b5]">x${state.inventory[id]}</div></div>
+          <button type="button" onclick="feedFromPicker('${esc(id)}')" class="pill-btn px-3 py-1.5 bg-gradient-to-r from-[#ffd28c] to-[#ffb08c] text-white font-bold text-xs shrink-0">먹이기</button>
+        </div>`;
+      }).join('');
+      ov.innerHTML = `<div class="pastel-card w-full max-w-sm p-5 max-h-[80vh] flex flex-col">
+        <div class="flex items-center justify-between mb-1">
+          <h3 class="font-bold text-base text-[#44476a]">🍖 ${esc(pet)}에게 먹이기</h3>
+          <button type="button" onclick="closePetFoodPicker()" class="text-xs px-2.5 py-1 rounded-full bg-[#f2f4ff] text-[#646c9c] font-bold cursor-pointer">닫기</button>
+        </div>
+        <p class="text-[11px] text-[#8a90b5] mb-3">포만감 ${sat}/${PET_SATIETY_MAX} · 음식 1개당 +${PET_FOOD_GAIN}</p>
+        <div class="overflow-y-auto flex flex-col gap-2">${rows}</div>
+      </div>`;
+    }
+    function feedFromPicker(id) {
+      const item = ITEM_MASTER_MAP[id];
+      if (!item || !isPetFood(item) || (state.inventory[id] || 0) <= 0) { renderPetFoodPicker(); return; }
+      if (feedPetWithFood(item)) { saveState(); renderAll(); setTimeout(checkStarTitles, 0); }
+      renderPetFoodPicker();
     }
 
     // 물약 효과(생산 2배 / 자동 수확) 지속 시간: 1시간, 최대 6시간까지 누적
@@ -1402,6 +1492,13 @@
         document.getElementById(`farm-potion-${k}`)?.classList.toggle('opacity-40', q === 0);
       });
       {
+        const foodQty = petFoodList().reduce((s, id) => s + (state.inventory[id] || 0), 0);
+        put('farm-pet-food-qty', foodQty);
+        document.getElementById('farm-pet-food')?.classList.toggle('opacity-40', foodQty === 0);
+      }
+      renderStarShop();
+      document.getElementById('farm-sss-pet-btn')?.classList.toggle('hidden', !(state.sssPetLog && state.sssPetLog.length));
+      {
         const nowT = Date.now();
         const left = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60; return `${h ? h + ':' : ''}${String(m).padStart(h ? 2 : 1, '0')}:${String(sec).padStart(2, '0')}`; };
         const boostEl = document.getElementById('farm-boost-note');
@@ -1590,6 +1687,181 @@
       saveState();
       renderAll();
       showToast(`🌟 농장 업그레이드 완료! 농장 Lv. ${getFarmLevel()}`);
+    }
+
+    // 별 상점 팝업: 한 줄 목록, 이름을 누르면 설명이 펼쳐져요
+    let _starShopSig = '';
+    let _starShopOpenId = '';
+    function openStarShop() {
+      playSfx('click');
+      let ov = document.getElementById('star-shop-modal');
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'star-shop-modal';
+        ov.className = 'fixed inset-0 z-[95] flex items-center justify-center bg-[#3f4675]/55 backdrop-blur-sm p-4';
+        ov.addEventListener('click', e => { if (e.target === ov) closeStarShop(); });
+        document.body.appendChild(ov);
+      }
+      _starShopOpenId = '';
+      _starShopSig = '';
+      renderStarShop();
+    }
+    function closeStarShop() { const ov = document.getElementById('star-shop-modal'); if (ov) ov.remove(); }
+    function toggleStarShopDesc(id) {
+      _starShopOpenId = _starShopOpenId === id ? '' : id;
+      renderStarShop();
+    }
+    function renderStarShop() {
+      const ov = document.getElementById('star-shop-modal');
+      if (!ov) return;                                 // 팝업이 닫혀 있으면 할 일이 없어요
+      const f = ensureFarmState();
+      const bought = state.starShop || {};
+      const sig = Math.floor(f.stars) + '#' + _starShopOpenId + '#' + STAR_SHOP.map(s => `${s.id}:${bought[s.id] || 0}:${state.inventory[s.id] || 0}`).join('|');
+      if (sig === _starShopSig) return;                // 변화가 없으면 다시 그리지 않아요
+      _starShopSig = sig;
+      const prevList = ov.querySelector('[data-shop-list]');
+      const prevScroll = prevList ? prevList.scrollTop : 0;
+      const rows = STAR_SHOP.map(s => {
+        const it = ITEM_MASTER_MAP[s.id];
+        if (!it) return '';
+        const cnt = bought[s.id] || 0;
+        const soldOut = !!s.limit && cnt >= s.limit;
+        const can = f.stars >= s.price;
+        const open = _starShopOpenId === s.id;
+        const tag = s.limit ? ` <span class="text-[10px] font-bold text-[#c75d99]">${s.limit}회 한정${cnt ? ` · ${cnt}/${s.limit}` : ''}</span>` : '';
+        const btn = soldOut
+          ? `<button type="button" disabled class="pill-btn px-3.5 py-1.5 bg-[#f4f5fa] border border-[#e1e4f0] text-[#a0a6c0] text-xs font-bold shrink-0 cursor-default">완료</button>`
+          : `<button type="button" onclick="buyStarShopItem('${s.id}')" class="pill-btn px-3.5 py-1.5 ${can ? 'bg-[#fff5e9] border border-[#f1dfc2] text-[#a47c4c]' : 'bg-[#f4f5fa] border border-[#e1e4f0] text-[#a0a6c0]'} text-xs font-bold shrink-0">구매</button>`;
+        return `<div class="rounded-2xl bg-white border border-[#e4e8ff] overflow-hidden">
+          <div class="flex items-center gap-2 p-2.5">
+            <button type="button" onclick="toggleStarShopDesc('${s.id}')" aria-expanded="${open}" class="flex items-center gap-2.5 flex-1 min-w-0 text-left cursor-pointer">
+              <span class="text-2xl shrink-0" aria-hidden="true">${it.icon || '✦'}</span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-[13px] font-bold text-[#44476a] leading-snug">${it.name}${tag}</span>
+                <span class="block text-[11px] font-bold ${can ? 'text-[#a58a55]' : 'text-[#a0a6c0]'} mt-0.5">${s.price.toLocaleString('ko-KR')} ⭐ <span class="font-normal text-[#8c98b4]">· 보유 x${state.inventory[s.id] || 0}</span></span>
+              </span>
+              <span class="text-[#9aa3d0] text-xs shrink-0">${open ? '▴' : '▾'}</span>
+            </button>
+            ${btn}
+          </div>
+          ${open ? `<div class="px-3 pb-3 pt-2 border-t border-[#eef0ff] text-[11px] text-[#8290aa] leading-relaxed">${it.description || ''}</div>` : ''}
+        </div>`;
+      }).join('');
+      ov.innerHTML = `<div class="pastel-card w-full max-w-md p-5 max-h-[85vh] flex flex-col">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <h3 class="font-bold text-base text-[#44476a]">🛍️ 별 상점</h3>
+          <button type="button" onclick="closeStarShop()" class="text-xs px-2.5 py-1 rounded-full bg-[#f2f4ff] text-[#646c9c] font-bold cursor-pointer">닫기</button>
+        </div>
+        <div class="mb-2"><span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#fff8e8] border border-[#f1dfb7] text-[11px] font-bold text-[#a58a55]">보유 별 <span class="text-[#b37b2b]">${Math.floor(f.stars).toLocaleString('ko-KR')} ⭐</span></span></div>
+        <p class="text-[10px] text-[#8b9cba] mb-3">이름을 누르면 설명이 나와요. 구매한 상품은 가방에 들어오고, 물약과 SSS 펫 교환권은 직접 사용하고 나머지 이용권은 운영진에게 가방 화면을 보여주세요.</p>
+        <div data-shop-list class="overflow-y-auto flex flex-col gap-2 pb-1">${rows}</div>
+      </div>`;
+      const nl = ov.querySelector('[data-shop-list]');
+      if (nl) nl.scrollTop = prevScroll;
+    }
+
+    async function buyStarShopItem(id) {
+      const s = STAR_SHOP.find(x => x.id === id);
+      const it = s && ITEM_MASTER_MAP[id];
+      if (!s || !it) return;
+      if (!state.starShop) state.starShop = {};
+      const overLimit = () => !!s.limit && (state.starShop[id] || 0) >= s.limit;
+      if (overLimit()) { showToast(`이미 ${s.limit}회 모두 구매한 한정 상품이에요!`); return; }
+      commitFarmProduction();
+      if (ensureFarmState().stars < s.price) {
+        showToast(`별이 부족해요! [${it.name}]은(는) ⭐ ${s.price.toLocaleString('ko-KR')}개가 필요해요.`);
+        renderFarm();
+        return;
+      }
+      if (s.price >= 100000 || s.limit) {   // 비싼 상품과 한정 상품은 한 번 더 확인해요
+        const cnt = state.starShop[id] || 0;
+        const ok = await openAppDialog({
+          icon: it.icon || '🛍️', title: '별 상점에서 구매할까요?',
+          message: `상품: ${it.name}\n가격: ${s.price.toLocaleString('ko-KR')} ⭐${s.limit ? `\n(${s.limit}회 한정 · 현재 ${cnt}/${s.limit} 구매)` : ''}`,
+          okText: '구매하기'
+        });
+        if (!ok) return;
+        commitFarmProduction();
+      }
+      const f = ensureFarmState();
+      if (overLimit() || f.stars < s.price) { showToast('구매할 수 없는 상태예요. 별과 구매 제한을 확인해 주세요.'); renderFarm(); return; }
+      f.stars -= s.price;
+      f.lastUpdated = Date.now();
+      state.starShop[id] = (state.starShop[id] || 0) + 1;
+      state.inventory[id] = (state.inventory[id] || 0) + 1;
+      if (!state.everObtained) state.everObtained = {};
+      state.everObtained[id] = 1;
+      playSfx('upgrade');
+      saveState();
+      renderAll();
+      const hint = it.farmBuff ? '농장 아이템 버튼이나 가방에서 사용해요.' : (id === 'ticket_sss_pet' ? '가방에서 사용해 보세요!' : '가방에서 확인하고 운영진에게 보여주세요.');
+      showToast(`🛍️ [${it.name}] 구매 완료! ${hint}`);
+    }
+
+    // SSS 펫 교환권: 펫 테마(종족·외형)를 랜덤으로 정해줘요. [한글 이름, 이미지 프롬프트용 영어]
+    const SSS_PET_SPECIES = [
+      ['🦊', '별빛 여우', 'fox'], ['🐰', '구름 토끼', 'rabbit'], ['🐱', '달빛 고양이', 'cat'], ['🦉', '숲속 올빼미', 'owl'],
+      ['🐲', '미니 드래곤', 'baby dragon'], ['🦄', '유니콘', 'unicorn'], ['🐹', '은하 햄스터', 'hamster'], ['🐺', '새벽 늑대', 'wolf'],
+      ['🐳', '아기 고래', 'baby whale'], ['🐧', '얼음 펭귄', 'penguin'], ['🐼', '대나무 판다', 'panda'], ['🦌', '숲의 사슴', 'deer'],
+      ['🦦', '물가의 수달', 'otter'], ['🐢', '이끼 거북이', 'turtle'], ['🦋', '빛나는 나비', 'butterfly'], ['💧', '말랑 슬라임', 'jelly slime']
+    ];
+    const SSS_PET_COLORS = [['새하얀 눈빛', 'snow-white'], ['별빛 은색', 'starlight silver'], ['진주빛 분홍', 'pearl pink'], ['밤하늘 남색', 'midnight navy'], ['오로라 민트', 'aurora mint'], ['황금빛 노을색', 'sunset gold'], ['라벤더 보라', 'lavender purple'], ['검은 벨벳', 'black velvet'], ['무지갯빛 홀로그램', 'holographic rainbow'], ['코랄 오렌지', 'coral orange']];
+    const SSS_PET_PATTERNS = [['별 모양 반점', 'tiny star-shaped spots'], ['초승달 무늬', 'crescent moon markings'], ['구름 얼룩', 'soft cloud-like patches'], ['번개 줄무늬', 'lightning-bolt stripes'], ['꽃잎 무늬', 'flower petal patterns'], ['은하수 그라데이션', 'galaxy nebula gradient'], ['하트 점박이', 'heart-shaped spots'], ['물결 줄무늬', 'wavy stripes'], ['눈 결정 무늬', 'snowflake patterns'], ['무늬 없는 매끈한 털결', 'plain smooth coat with a faint shimmer']];
+    const SSS_PET_EYES = [['루비빛', 'ruby red'], ['에메랄드빛', 'emerald green'], ['사파이어빛', 'sapphire blue'], ['호박빛', 'amber'], ['별이 담긴 반짝이는', 'sparkling star-filled'], ['양쪽 색이 다른 오드아이', 'heterochromia two-colored'], ['보름달처럼 노란', 'full-moon yellow']];
+    const SSS_PET_ACCS = [['작은 왕관', 'a tiny golden crown'], ['별 모양 목걸이', 'a star-shaped necklace'], ['방울 달린 리본', 'a ribbon with a little bell'], ['반짝이는 작은 날개', 'small sparkling wings'], ['구름 같은 풍성한 꼬리', 'a fluffy cloud-like tail'], ['이마의 별빛 보석', 'a glowing star gem on the forehead'], ['꽃으로 엮은 화관', 'a flower wreath'], ['작은 망토', 'a tiny cape'], ['은하수 스카프', 'a galaxy-print scarf'], ['빛나는 꼬리 끝', 'a softly glowing tail tip'], ['동그란 안경', 'tiny round glasses']];
+    const SSS_PET_MOODS = [['장난꾸러기', 'mischievous'], ['느긋한 낮잠꾼', 'sleepy and relaxed'], ['호기심 대장', 'curious'], ['의젓한 수호자', 'dignified and protective'], ['겁 많지만 다정한', 'shy but gentle'], ['먹보', 'greedy for snacks'], ['도도하고 새침한', 'aloof and proud'], ['에너지 폭발', 'hyperactive']];
+    const SSS_PET_SIZES = [['주머니에 쏙 들어가는 초소형', 'pocket-sized'], ['품에 안기는 소형', 'small hug-sized'], ['어깨에 올라앉는 중형', 'shoulder-sitting sized']];
+
+    function rollSssPet() {
+      const pick = a => a[Math.floor(Math.random() * a.length)];
+      const sp = pick(SSS_PET_SPECIES), co = pick(SSS_PET_COLORS), pa = pick(SSS_PET_PATTERNS), ey = pick(SSS_PET_EYES);
+      const ac = pick(SSS_PET_ACCS), mo = pick(SSS_PET_MOODS), sz = pick(SSS_PET_SIZES);
+      return {
+        icon: sp[0], species: sp[1], color: co[0], pattern: pa[0], eyes: ey[0], accessory: ac[0], mood: mo[0], size: sz[0],
+        prompt: `an adorable ${sz[1]} ${sp[2]} pet, ${co[1]} fur, ${pa[1]}, ${ey[1]} eyes, ${ac[1]}, ${mo[1]} personality, cute fantasy mascot character, soft pastel colors, glowing starry background, high quality illustration`,
+        time: new Date().toISOString().slice(0, 10)
+      };
+    }
+    function closeSssPetResult() { const ov = document.getElementById('sss-pet-modal'); if (ov) ov.remove(); }
+    async function copySssPetPrompt(i) {
+      const pet = (state.sssPetLog || [])[i];
+      if (!pet || !pet.prompt) return;
+      const ok = await copyText(pet.prompt);
+      showToast(ok ? '🐾 펫 프롬프트를 복사했어요!' : '복사에 실패했어요.');
+    }
+    function showSssPetResult(pet) {
+      closeSssPetResult();
+      const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const log = state.sssPetLog || [];
+      const idx = Math.max(0, log.findIndex(x => x === pet || (x.prompt === pet.prompt && x.time === pet.time)));
+      const older = log.map((x, i) => ({ x, i })).filter(o => o.i !== idx).slice(0, 9);
+      const ov = document.createElement('div');
+      ov.id = 'sss-pet-modal';
+      ov.className = 'fixed inset-0 z-[96] flex items-center justify-center bg-[#3f4675]/55 backdrop-blur-sm p-4';
+      ov.addEventListener('click', e => { if (e.target === ov) closeSssPetResult(); });
+      ov.innerHTML = `<div class="pastel-card w-full max-w-sm p-6 text-center max-h-[88vh] overflow-y-auto">
+        <div class="text-5xl mb-1">${esc(pet.icon)}</div>
+        <div class="text-[11px] font-bold text-[#c75d99]">✦ SSS 펫 테마 결정! ✦</div>
+        <h3 class="font-bold text-lg text-[#44476a] mt-1">${esc(pet.species)}</h3>
+        <div class="text-xs text-[#8a90b5]">${esc(pet.size)} · ${esc(pet.mood)}</div>
+        <div class="mt-3 text-left rounded-2xl bg-white border border-[#e4e8ff] p-3 text-xs text-[#5a6399] leading-relaxed">
+          <div>🎨 털색 · ${esc(pet.color)}</div>
+          <div>✦ 무늬 · ${esc(pet.pattern)}</div>
+          <div>👁️ 눈 · ${esc(pet.eyes)} 눈</div>
+          <div>🎀 포인트 · ${esc(pet.accessory)}</div>
+        </div>
+        <div class="flex gap-2 mt-4">
+          <button type="button" onclick="copySssPetPrompt(${idx})" class="pill-btn flex-1 py-2.5 bg-gradient-to-r from-[#8cc8ff] to-[#f4a7d6] text-white font-bold text-xs">📋 프롬프트 복사</button>
+          <button type="button" onclick="closeSssPetResult()" class="pill-btn px-4 py-2.5 bg-[#f2f4ff] text-[#646c9c] font-bold text-xs">닫기</button>
+        </div>
+        ${older.length ? `<div class="mt-4 pt-3 border-t border-[#eef0ff] text-left"><div class="text-[11px] font-bold text-[#8a90b5] mb-1">지난 결과</div>${older.map(o => `<div class="flex items-center gap-2 py-1 text-[11px] text-[#5a6399]"><span class="flex-1 min-w-0 truncate">${esc(o.x.icon)} ${esc(o.x.species)} · ${esc(o.x.color)} · ${esc(o.x.accessory)}</span><button type="button" onclick="copySssPetPrompt(${o.i})" class="shrink-0 px-2 py-0.5 rounded-full bg-[#f2f4ff] text-[#646c9c] font-bold cursor-pointer">복사</button></div>`).join('')}</div>` : ''}
+      </div>`;
+      document.body.appendChild(ov);
+    }
+    function openLatestSssPet() {
+      playSfx('click');
+      const log = state.sssPetLog || [];
+      if (log.length) showSssPetResult(log[0]);
     }
 
     // bonus=true: 일회용 코드·이스터에그 보상 (누적 충전 한도에 포함되지 않고 보유 골드 한도도 없음)
@@ -2310,6 +2582,16 @@
         saveState(); renderAll(); setTimeout(checkStarTitles, 0);
         showToast(`🌻 코코의 축복! 행운이 +0.05 상승했어요. (현재 +${state.luck.toFixed(2)})`);
         closeDetailModal();
+      } else if (item.id === 'ticket_sss_pet') {
+        consume();
+        const pet = rollSssPet();
+        if (!Array.isArray(state.sssPetLog)) state.sssPetLog = [];
+        state.sssPetLog.unshift(pet);
+        state.sssPetLog = state.sssPetLog.slice(0, 10);
+        playSfx('upgrade');
+        saveState(); renderAll();
+        closeDetailModal();
+        showSssPetResult(state.sssPetLog[0]);
       } else if (item.id === 'ticket_nickname') {
         closeDetailModal();
         editNickname().then(changed => {
@@ -2426,6 +2708,7 @@
         if (isSp(ITEM_MASTER_MAP[itemId]?.rarity)) return;
         if (ITEM_MASTER_MAP[itemId]?.farmBuff) return; // 별빛 영양제·수확 요정의 비약은 제외
         if (isPetFood(ITEM_MASTER_MAP[itemId])) return;  // 펫에게 먹일 음식도 제외
+        if (isDyeItem(ITEM_MASTER_MAP[itemId])) return;  // 염색약도 제외
         const qty = state.inventory[itemId] || 0;
         const item = ITEM_MASTER_MAP[itemId];
         if (item && qty > 1) {
@@ -2488,6 +2771,18 @@
       renderBagModal();
     }
 
+    function setBagSearch(v) { bagSearchQuery = String(v || ''); renderBagModal(); }
+    function toggleBagRarity(r) {
+      playSfx('click');
+      if (r === 'all') bagRarityFilter.clear();
+      else if (bagRarityFilter.has(r)) bagRarityFilter.delete(r);
+      else bagRarityFilter.add(r);
+      renderBagModal();
+    }
+    // 가방 등급 필터 키: N / R / SR / SSR / SP(특수: VVIP·STAR·FARM)
+    function bagRarityKey(item) { return isSp(item.rarity) ? 'SP' : (RARITY_LABELS[item.rarity] ? item.rarity : 'N'); }
+    const bagNorm = s => String(s || '').normalize('NFC').toLowerCase().replace(/\s+/g, '');
+
     function renderBagModal() {
       const outfitItem = state.equipped.outfit ? ITEM_MASTER_MAP[state.equipped.outfit] : null;
       const wingtailItem = state.equipped.wingtail ? ITEM_MASTER_MAP[state.equipped.wingtail] : null;
@@ -2521,13 +2816,27 @@
           : 'pill-btn px-3.5 py-2 sm:py-1.5 bg-[#f2f4ff] text-[#5e679c] font-bold';
       });
 
+      ['all', 'N', 'R', 'SR', 'SSR', 'SP'].forEach(r => {
+        const btn = document.getElementById(`bag-rarity-${r}`);
+        if (!btn) return;
+        const on = r === 'all' ? bagRarityFilter.size === 0 : bagRarityFilter.has(r);
+        btn.className = on
+          ? 'pill-btn px-3 py-1.5 bg-gradient-to-r from-[#f4a7d6] to-[#b5b8ff] text-white font-bold shrink-0'
+          : 'pill-btn px-3 py-1.5 bg-[#f2f4ff] text-[#5e679c] font-bold shrink-0';
+      });
+
       const grid = document.getElementById('bag-items-grid');
       grid.innerHTML = '';
 
       const ownedIds = Object.keys(state.inventory).filter(id => (state.inventory[id] || 0) > 0 && ITEM_MASTER_MAP[id]);
+      const searchQ = bagNorm(bagSearchQuery);
+      const hasFilter = !!searchQ || bagRarityFilter.size > 0 || currentBagFilter !== 'all';
       const filtered = ownedIds.filter(id => {
-        if (currentBagFilter === 'all') return true;
-        return ITEM_MASTER_MAP[id].category === currentBagFilter;
+        const it = ITEM_MASTER_MAP[id];
+        if (currentBagFilter !== 'all' && it.category !== currentBagFilter) return false;
+        if (bagRarityFilter.size > 0 && !bagRarityFilter.has(bagRarityKey(it))) return false;
+        if (searchQ && !bagNorm(it.name).includes(searchQ)) return false;
+        return true;
       });
 
       const rarityOrder = { VVIP: -1, STAR: -1, FARM: -1, SSR: 0, SR: 1, R: 2, N: 3 };
@@ -2540,7 +2849,7 @@
       if (filtered.length === 0) {
         grid.innerHTML = `
           <div class="col-span-full py-12 text-center text-xs sm:text-sm text-[#8a90b5]">
-            보유 중인 아이템이 없습니다. 상자에서 새로운 아이템을 개봉해보세요! ✦
+            ${hasFilter ? '조건에 맞는 아이템이 없어요. 검색어나 필터를 바꿔 보세요 🔍' : '보유 중인 아이템이 없습니다. 상자에서 새로운 아이템을 개봉해보세요! ✦'}
           </div>
         `;
         return;

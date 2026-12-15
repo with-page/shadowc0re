@@ -179,6 +179,8 @@
       <div class="farm-main-panel rounded-3xl border-2 border-[#d3e6f8] bg-gradient-to-br from-[#eaf6ff] via-[#f5f5ff] to-[#fff6fb] p-3 sm:p-6">
         <div class="grid grid-cols-1 gap-3 sm:gap-4 items-center">
           <div class="farm-pet-panel text-center relative rounded-2xl sm:rounded-3xl bg-white/45 py-4 sm:py-5">
+            <button type="button" onclick="openStarShop()" class="absolute top-2 right-2 z-10 px-2.5 py-1 rounded-full bg-white/95 border-2 border-[#f1dfb7] text-[11px] font-bold text-[#a58a55] whitespace-nowrap shadow-sm cursor-pointer hover:bg-[#fff8e8]">🛍️ 별 상점</button>
+            <button type="button" id="farm-sss-pet-btn" onclick="openLatestSssPet()" class="hidden absolute top-2 left-2 z-10 px-2.5 py-1 rounded-full bg-white/95 border-2 border-[#f0c6dd] text-[11px] font-bold text-[#b0527f] whitespace-nowrap shadow-sm cursor-pointer hover:bg-[#fff0f8]">🐾 내 SSS 펫</button>
             <div id="farm-pet-bubble" class="farm-bubble mx-auto mb-3">펫 이미지 넣을 수 있는 구야~</div>
             <div id="farm-growth-visual" role="button" tabindex="0" onclick="pickFarmTreeImage()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pickFarmTreeImage();}" title="눌러서 펫 이미지 넣기" aria-label="펫 (눌러서 이미지 넣기)" class="mx-auto w-28 h-28 sm:w-32 sm:h-32 select-none cursor-pointer"></div>
             <div class="mt-2 flex items-center justify-center gap-1.5">
@@ -225,7 +227,7 @@
 
       <div class="mt-5">
         <div class="farm-upgrade-heading flex items-center justify-between gap-2 mb-3"><div class="flex flex-wrap items-center gap-x-2 gap-y-1"><h3 class="font-bold text-[#52658d]">🏡 농장 시설 업그레이드</h3><span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#fff8e8] border border-[#f1dfb7] text-[11px] font-bold text-[#a58a55]">⭐ 보유 별 <span id="farm-gold-total" class="text-[#b37b2b]">0 ⭐</span></span></div><div class="flex items-center gap-1.5"><span class="text-[10px] text-[#8c98b4] font-bold">농장 아이템</span><button type="button" id="farm-potion-boost" onclick="useFarmPotion('mys_r_potion_hp')" title="별빛 영양제 · 1시간 생산 속도 2배" class="px-2 py-0.5 rounded-full bg-white border border-[#f5cf9c] text-[11px] font-bold text-[#b9741f] cursor-pointer">🌟 <span id="farm-potion-boost-qty">0</span></button>
-<button type="button" id="farm-potion-auto" onclick="useFarmPotion('mys_r_potion_mp')" title="수확 요정의 비약 · 1시간 자동 수확" class="px-2 py-0.5 rounded-full bg-white border border-[#b9d9f5] text-[11px] font-bold text-[#3f78ad] cursor-pointer">🧺 <span id="farm-potion-auto-qty">0</span></button></div></div>
+<button type="button" id="farm-potion-auto" onclick="useFarmPotion('mys_r_potion_mp')" title="수확 요정의 비약 · 1시간 자동 수확" class="px-2 py-0.5 rounded-full bg-white border border-[#b9d9f5] text-[11px] font-bold text-[#3f78ad] cursor-pointer">🧺 <span id="farm-potion-auto-qty">0</span></button><button type="button" id="farm-pet-food" onclick="openPetFoodPicker()" title="펫 음식 · 펫에게 먹이기" class="px-2 py-0.5 rounded-full bg-white border border-[#f0c6dd] text-[11px] font-bold text-[#b0527f] cursor-pointer">🍖 <span id="farm-pet-food-qty">0</span></button></div></div>
         <div class="grid grid-cols-2 md:grid-cols-3 gap-2 sm:gap-3 farm-upgrade-grid">
           <div class="pastel-subcard p-3 bg-white">
             <div id="farm-field-icon" class="text-3xl" aria-hidden="true">🌱</div><div class="font-bold text-sm text-[#52658d] mt-1">별싹 터전 확장 <span id="farm-field-level" class="text-xs text-[#7d91b1]">Lv. 0</span></div>
@@ -854,6 +856,19 @@
         </div>
       </div>
 
+      <!-- 가방 검색 & 등급 필터 (다중 선택) -->
+      <div class="mb-2">
+        <input id="bag-search" type="search" oninput="setBagSearch(this.value)" placeholder="🔍 아이템 이름 검색" autocomplete="off" class="w-full px-4 py-2 rounded-full border border-[#cfd8ff] bg-white text-xs sm:text-sm text-[#44476a] outline-none focus:border-[#8cc8ff]">
+      </div>
+      <div id="bag-rarity-row" class="flex flex-nowrap items-center gap-1 text-xs w-full overflow-x-auto mb-2">
+        <span class="text-[10px] text-[#8a90b5] font-bold shrink-0 mr-0.5">등급</span>
+        <button type="button" id="bag-rarity-all" onclick="toggleBagRarity('all')" class="pill-btn px-3 py-1.5 bg-[#f2f4ff] text-[#5e679c] font-bold shrink-0">전체</button>
+        <button type="button" id="bag-rarity-N" onclick="toggleBagRarity('N')" class="pill-btn px-3 py-1.5 bg-[#f2f4ff] text-[#5e679c] font-bold shrink-0">N</button>
+        <button type="button" id="bag-rarity-R" onclick="toggleBagRarity('R')" class="pill-btn px-3 py-1.5 bg-[#f2f4ff] text-[#5e679c] font-bold shrink-0">R</button>
+        <button type="button" id="bag-rarity-SR" onclick="toggleBagRarity('SR')" class="pill-btn px-3 py-1.5 bg-[#f2f4ff] text-[#5e679c] font-bold shrink-0">SR</button>
+        <button type="button" id="bag-rarity-SSR" onclick="toggleBagRarity('SSR')" class="pill-btn px-3 py-1.5 bg-[#f2f4ff] text-[#5e679c] font-bold shrink-0">SSR</button>
+        <button type="button" id="bag-rarity-SP" onclick="toggleBagRarity('SP')" class="pill-btn px-3 py-1.5 bg-[#f2f4ff] text-[#5e679c] font-bold shrink-0">✦ 특수</button>
+      </div>
       <!-- 분류 필터 & 중복 일괄 판매 버튼 -->
       <div class="flex items-center gap-2 mb-3">
         <div id="bag-filter-row" class="flex flex-nowrap gap-1 text-xs w-full overflow-x-auto">
