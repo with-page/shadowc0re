@@ -26,6 +26,8 @@
     <div id="settings-menu" class="hidden fixed top-14 right-4 z-40 w-48 rounded-2xl bg-white border-2 border-[#dfe4fb] shadow-lg p-1.5">
       <button type="button" id="settings-admin-item" onclick="settingsAction(openAdminModal)" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-[#555c91] hover:bg-[#f2f4ff] cursor-pointer">♡ 관리자 모드</button>
       <button type="button" id="settings-theme-item" onclick="settingsAction(toggleTheme)" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-[#555c91] hover:bg-[#f2f4ff] cursor-pointer">🌙 다크모드</button>
+      <button type="button" onclick="settingsAction(openCheckin)" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-[#555c91] hover:bg-[#f2f4ff] cursor-pointer">📅 출석 체크</button>
+      <button type="button" onclick="settingsAction(openAchievements)" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-[#555c91] hover:bg-[#f2f4ff] cursor-pointer">🏅 업적 도감</button>
       <button type="button" onclick="settingsAction(openTutorial)" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-[#555c91] hover:bg-[#f2f4ff] cursor-pointer">📖 가이드</button>
       <button type="button" onclick="settingsAction(switchBgmTrack)" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-[#555c91] hover:bg-[#f2f4ff] cursor-pointer">🎼 BGM 곡 바꾸기</button>
     </div>
@@ -300,21 +302,23 @@
             <span class="text-xs text-[#8a90b5] block whitespace-nowrap">상자를 선택해 개봉하세요</span>
           </div>
 
-          <!-- 3개 상자 탭 그리드 (칭호 1000G -> 겨울 2500G -> 미스터리 3000G) -->
-          <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
+          <!-- 4개 상자 탭 그리드 (칭호 1000G -> 겨울 2500G -> 미스터리 3000G = 장미 3000G) -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mb-5">
             <!-- 상자 1: 샤샤의 장난스러운 칭호 상자 (1,000 G) -->
             <button
               type="button"
               id="box-tab-1"
               onclick="selectBox(1)"
-              class="p-2.5 sm:p-3.5 rounded-2xl sm:rounded-3xl border-2 text-center transition-all cursor-pointer bg-white border-[#e2e6fa] hover:border-[#f4a7d6] flex flex-col items-center justify-between"
+              class="relative p-2.5 sm:p-3.5 rounded-2xl sm:rounded-3xl border-2 text-center transition-all cursor-pointer bg-white border-[#e2e6fa] hover:border-[#f4a7d6] flex flex-col items-center justify-between"
             >
-              <div class="text-2xl sm:text-3xl mt-1.5 mb-3.5 sm:mb-4">🏷️</div>
+              <span id="box-clear-1" class="invisible box-clear-text">ALL CLEAR</span>
+              <div class="text-2xl sm:text-3xl mt-0.5 mb-3.5 sm:mb-4">🏷️</div>
               <div class="font-bold text-[11px] sm:text-sm text-[#7a4b6e] leading-tight">칭호 상자</div>
               <div class="hidden sm:block box-tab-desc text-[#a37496] mt-1">개성 만점 장착 칭호</div>
               <div class="inline-block mt-1.5 px-2 sm:px-2.5 py-0.5 rounded-full bg-[#fff5fb] text-[10px] sm:text-[11px] font-bold text-[#c9629e] border border-[#f5c6e2]">
                 1,000 G
               </div>
+              <div id="box-prog-1" class="box-prog mt-1.5 w-full"></div>
             </button>
 
             <!-- 상자 0: 샤샤의 겨울 상자 (2,500 G) -->
@@ -322,14 +326,16 @@
               type="button"
               id="box-tab-0"
               onclick="selectBox(0)"
-              class="p-2.5 sm:p-3.5 rounded-2xl sm:rounded-3xl border-[2.5px] text-center transition-all cursor-pointer bg-[#eef8ff] border-[#7cc4fa] shadow-[0_5px_0_#b7dffb] flex flex-col items-center justify-between"
+              class="relative p-2.5 sm:p-3.5 rounded-2xl sm:rounded-3xl border-[2.5px] text-center transition-all cursor-pointer bg-[#eef8ff] border-[#7cc4fa] shadow-[0_5px_0_#b7dffb] flex flex-col items-center justify-between"
             >
-              <div class="text-2xl sm:text-3xl mt-1.5 mb-3.5 sm:mb-4">❄️</div>
+              <span id="box-clear-0" class="invisible box-clear-text">ALL CLEAR</span>
+              <div class="text-2xl sm:text-3xl mt-0.5 mb-3.5 sm:mb-4">❄️</div>
               <div class="font-bold text-[11px] sm:text-sm text-[#3d5b82] leading-tight">겨울 상자</div>
               <div class="hidden sm:block box-tab-desc text-[#6689b3] mt-1">의상 · 꼬리 · 날개</div>
               <div class="inline-block mt-1.5 px-2 sm:px-2.5 py-0.5 rounded-full bg-white text-[10px] sm:text-[11px] font-bold text-[#4a89c7] border border-[#bfe2fc]">
                 2,500 G
               </div>
+              <div id="box-prog-0" class="box-prog mt-1.5 w-full"></div>
             </button>
 
             <!-- 상자 2: 샤샤의 미스터리 상자 (3,000 G) -->
@@ -337,14 +343,33 @@
               type="button"
               id="box-tab-2"
               onclick="selectBox(2)"
-              class="p-2.5 sm:p-3.5 rounded-2xl sm:rounded-3xl border-2 text-center transition-all cursor-pointer bg-white border-[#e2e6fa] hover:border-[#9ee0c5] flex flex-col items-center justify-between"
+              class="relative p-2.5 sm:p-3.5 rounded-2xl sm:rounded-3xl border-2 text-center transition-all cursor-pointer bg-white border-[#e2e6fa] hover:border-[#9ee0c5] flex flex-col items-center justify-between"
             >
-              <div class="text-2xl sm:text-3xl mt-1.5 mb-3.5 sm:mb-4">🔮</div>
+              <span id="box-clear-2" class="invisible box-clear-text">ALL CLEAR</span>
+              <div class="text-2xl sm:text-3xl mt-0.5 mb-3.5 sm:mb-4">🔮</div>
               <div class="font-bold text-[11px] sm:text-sm text-[#3b6e5c] leading-tight">미스터리 상자</div>
               <div class="hidden sm:block box-tab-desc text-[#659987] mt-1">??? 시크릿 한정판</div>
               <div class="inline-block mt-1.5 px-2 sm:px-2.5 py-0.5 rounded-full bg-[#f0fbf7] text-[10px] sm:text-[11px] font-bold text-[#3f9174] border border-[#b5ebd6]">
                 3,000 G
               </div>
+              <div id="box-prog-2" class="box-prog mt-1.5 w-full"></div>
+            </button>
+
+            <!-- 상자 3: 샤샤의 장미 정원 상자 (3,000 G) -->
+            <button
+              type="button"
+              id="box-tab-3"
+              onclick="selectBox(3)"
+              class="relative p-2.5 sm:p-3.5 rounded-2xl sm:rounded-3xl border-2 text-center transition-all cursor-pointer bg-white border-[#e2e6fa] hover:border-[#f4a3b5] flex flex-col items-center justify-between"
+            >
+              <span id="box-clear-3" class="invisible box-clear-text">ALL CLEAR</span>
+              <div class="text-2xl sm:text-3xl mt-0.5 mb-3.5 sm:mb-4">🌹</div>
+              <div class="font-bold text-[11px] sm:text-sm text-[#8a3a52] leading-tight">장미 상자</div>
+              <div class="hidden sm:block box-tab-desc text-[#b0647c] mt-1">꽃 테마 의상 40종</div>
+              <div class="inline-block mt-1.5 px-2 sm:px-2.5 py-0.5 rounded-full bg-[#fff3f6] text-[10px] sm:text-[11px] font-bold text-[#d04a72] border border-[#f7c3d1]">
+                3,000 G
+              </div>
+              <div id="box-prog-3" class="box-prog mt-1.5 w-full"></div>
             </button>
           </div>
 
@@ -361,6 +386,8 @@
             <h2 id="active-box-title" class="text-lg sm:text-xl font-bold text-[#44476a] mt-2">
               ✦ 샤샤의 겨울 상자 ✦
             </h2>
+            <div id="active-box-clear" class="hidden mx-auto w-fit mt-2 px-3 py-0.5 rounded-full text-[11px] font-bold active-clear-badge">🏆 ALL CLEAR · 이 상자의 모든 아이템을 모았어요!</div>
+            <div id="active-box-progress" class="mx-auto mt-2 w-full max-w-xs"></div>
             <p id="active-box-desc" class="box-desc-small text-[#7379a1] mt-1.5 max-w-lg mx-auto">
               은하수와 눈꽃의 감성을 담은 남·여 의상과 다채로운 꼬리 · 날개가 담긴 상자입니다.
             </p>
@@ -1108,6 +1135,7 @@
   <script src="data/boxes/winter.js"></script>
   <script src="data/boxes/titles.js"></script>
   <script src="data/boxes/mystery.js"></script>
+  <script src="data/boxes/rose.js"></script>
   <script src="data/special-titles.js"></script>
   <script src="secrets.js"></script>
   <script src="app.js"></script>

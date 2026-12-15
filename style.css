@@ -382,6 +382,17 @@
     html.dark .shadow-\[0_5px_0_\#b7dffb\] { box-shadow: 0 5px 0 #226594 !important; }
     html.dark .shadow-\[0_5px_0_\#d49b3b\] { box-shadow: 0 5px 0 #523f1f !important; }
     html.dark .shadow-\[0_5px_0_\#f5c0de\] { box-shadow: 0 5px 0 #8a2d62 !important; }
+    /* ---- 장미 상자 탭 (다크모드) ---- */
+    html.dark .from-\[\#fff3f6\] { --tw-gradient-from: #2a1c22 !important; }
+    html.dark .to-\[\#ffe0e8\] { --tw-gradient-to: #2e1d25 !important; }
+    html.dark .border-\[\#f27a98\] { border-color: #6b3a4a; }
+    html.dark .shadow-\[0_5px_0_\#f8b8c8\] { box-shadow: 0 5px 0 #4a2433 !important; }
+    html.dark .hover\:border-\[\#f4a3b5\]:hover { border-color: #5f3644; }
+    html.dark .bg-\[\#fff3f6\] { background-color: #2a1c22; }
+    html.dark .border-\[\#f7c3d1\] { border-color: #5a3442; }
+    html.dark .text-\[\#8a3a52\] { color: #dcbcc6; }
+    html.dark .text-\[\#b0647c\] { color: #d2b4be; }
+    html.dark .text-\[\#d04a72\] { color: #e3b3c2; }
     html.dark #hidden-corner-star { color: #2f3560 !important; opacity: 0.55 !important; text-shadow: none !important; }
     html.dark #hidden-corner-star:hover { color: #5a5f9a !important; opacity: 0.8 !important; }
     html.dark input, html.dark textarea, html.dark select { background:#1d2040; color:#e6e8ff; }
@@ -1057,3 +1068,88 @@
     #farm-titles-details[open] .farm-titles-arrow { transform: rotate(180deg); }
     .farm-pet-edit { font-size: 12px; }
     @media (max-width: 640px) { .farm-pet-edit { font-size: 16px; } }
+
+/* ---- 별 상점: 카드 크기 통일 + 설명 모달 ---- */
+.shop-card { height: 264px; flex-shrink: 0; box-sizing: border-box; overflow: hidden; }
+.shop-card .shop-name { height: 48px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.shop-card .shop-limit-slot { min-height: 15px; }
+
+/* ---- ALL CLEAR 표시 (라이트/다크 모두 읽히는 그라데이션) ---- */
+.box-clear-text {
+  display: block; line-height: 1.2; letter-spacing: .05em;
+  font-size: 8px; font-weight: 300; white-space: nowrap;
+  background: linear-gradient(90deg, #b8620a, #d6307f, #7a4bd6, #d6307f, #b8620a);
+  background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  animation: clearShift 3s linear infinite;
+}
+@media (min-width: 640px) { .box-clear-text { font-size: 9px; } }
+html.dark .box-clear-text { background-image: linear-gradient(90deg, #ffd666, #ff9ec7, #b9a2ff, #ff9ec7, #ffd666); }
+@keyframes clearShift { from { background-position: 0% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .box-clear-text { animation: none; } }
+.active-clear-badge {
+  background: linear-gradient(90deg, #ffe39a, #ffc4de); color: #5e3808 !important;
+  border: 1px solid #f5b95f; box-shadow: 0 1px 2px rgba(0,0,0,.06);
+}
+html.dark .active-clear-badge {
+  background: linear-gradient(90deg, #4a3d1f, #4a2638); color: #ffe6b0 !important; border-color: #8a6f3e;
+}
+
+/* ---- 상자 수집률 ---- */
+.prog-track { height: 5px; border-radius: 999px; background: rgba(140,150,200,.22); overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #8cc8ff, #b8b5ff, #f4a7d6); transition: width .4s ease; }
+.prog-text { margin-top: 3px; font-size: 10px; font-weight: 700; color: #7a7fa3; line-height: 1; }
+.prog-text-lg { font-size: 11px; font-weight: 700; color: #6d74a3; margin-bottom: 4px; }
+.prog-track-lg { height: 8px; }
+html.dark .prog-track { background: rgba(160,170,220,.18); }
+html.dark .prog-text, html.dark .prog-text-lg { color: #a6abd6; }
+
+/* ---- 출석 체크 ---- */
+.checkin-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.checkin-cell { border-radius: 14px; padding: 7px 2px; background: #f5f7ff; border: 1.5px solid #dfe4ff; color: #6d74a3; }
+.checkin-cell.is-done { background: #eaf6ee; border-color: #b9e3c7; color: #3f8a5a; }
+.checkin-cell.is-today { background: #fff6dc; border-color: #f2c76b; color: #a9792a; box-shadow: 0 0 0 2px rgba(245,201,107,.35); }
+.checkin-cell.is-last { grid-column: span 1; }
+html.dark .checkin-cell { background: #1b1d25; border-color: #272d52; color: #c2c5d6; }
+html.dark .checkin-cell.is-done { background: #1f2420; border-color: #3a584d; color: #bcdcc7; }
+html.dark .checkin-cell.is-today { background: #2b281f; border-color: #6d5f3a; color: #edd3ab; box-shadow: 0 0 0 2px rgba(245,201,107,.25); }
+
+/* ---- 업적 도감 ---- */
+.ach-row { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 16px; background: #f5f7ff; border: 1.5px solid #e3e8ff; }
+.ach-row.is-done { background: #fff9e8; border-color: #f1dfb7; }
+.ach-icon { width: 34px; height: 34px; flex: 0 0 34px; display: flex; align-items: center; justify-content: center; font-size: 20px; border-radius: 12px; background: rgba(255,255,255,.7); }
+.ach-badge { flex: 0 0 auto; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #fff3d1; color: #a9792a; border: 1px solid #f2cf7e; }
+html.dark .ach-row { background: #1b1d25; border-color: #272e53; }
+html.dark .ach-row.is-done { background: #28251d; border-color: #594e36; }
+html.dark .ach-icon { background: rgba(255,255,255,.06); }
+html.dark .ach-badge { background: #2c2920; color: #edd3ab; border-color: #6c5d3b; }
+html.dark .text-\[\#8a90b5\] { color: #a0a6cc; }
+html.dark .text-\[\#9aa0c2\] { color: #959bc2; }
+
+/* ---- HIDE (히든 칭호): 청록(터콰이즈) 계열 (STAR 보라 / FARM 연두 / VVIP 하늘색과 겹치지 않아요) ---- */
+.title-badge-HIDE, .rarity-HIDE { position: relative; isolation: isolate; }
+.title-badge-HIDE, .rarity-HIDE {
+  background:
+    radial-gradient(circle at 18% 28%, rgba(255,255,255,.95) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 80% 70%, rgba(255,255,255,.9) 0 1.1px, transparent 1.7px),
+    radial-gradient(circle at 52% 20%, rgba(255,255,255,.85) 0 .9px, transparent 1.5px),
+    linear-gradient(135deg, #d9f7f1 0%, #9fecdd 50%, #6fdccf 100%);
+  border: 1.5px solid #2dd4bf;
+  box-shadow: 0 5px 14px rgba(20, 184, 166, 0.25);
+  color: #0f5f59;
+}
+.title-badge-HIDE { border-width: 1px !important; }
+.title-badge-HIDE .vvip-fancy-text { background: linear-gradient(100deg, #115e59 0%, #0f766e 50%, #0e7490 100%); -webkit-background-clip: text; background-clip: text; }
+.inv-card[data-r="HIDE"] { --eq: #14b8a6; --glow: 45,212,191; }
+.badge-hide { background: linear-gradient(90deg, #ccfbf1, #99f6e4, #ccfbf1); color: #0f5f59; border-color: #2dd4bf; }
+html.dark .title-badge-HIDE, html.dark .rarity-HIDE {
+  background:
+    radial-gradient(circle at 18% 28%, rgba(22,24,39,0.95) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 80% 70%, rgba(22,24,39,0.9) 0 1.1px, transparent 1.7px),
+    linear-gradient(135deg, #17302f 0%, #193d3b 50%, #153538 100%);
+  border: 1.5px solid #2a7f78; color: #a7f3e6; box-shadow: 0 5px 14px rgba(0,0,0,.3);
+}
+html.dark .inv-card.title-badge-HIDE { background: linear-gradient(135deg, #1a3a38 0%, #1d4744 50%, #173f43 100%); border-color: #35b0a4 !important; }
+html.dark .title-badge-HIDE .vvip-fancy-text, html.dark .inv-card.title-badge-HIDE .vvip-fancy-text { background: linear-gradient(100deg, #99f6e4 0%, #5eead4 50%, #67e8f9 100%); -webkit-background-clip: text; background-clip: text; }
+html.dark .badge-hide { background: linear-gradient(90deg, #17403d, #1d5551, #17403d); color: #b5f5ea; border-color: #2f8f86; }

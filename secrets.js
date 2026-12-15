@@ -1,6 +1,6 @@
 // 쿠폰/관리자 해시. 공개 저장소에 올리기 전 반드시 확인하세요.
 
-// 일회용 비밀 쿠폰 코드 보상 테이블 (코드 14종)
+// 일회용 비밀 쿠폰 코드 보상 테이블 (코드 15종)
 // 형식: '코드의 SHA-256 해시': { gold: 보상 골드, label: '보상 이름' },
 const SECRET_COUPONS = {
   '28bbc719e1d41a8833172842186b6fc514a9bf95c85fc78206ac38913626ffa9': { gold: 20000, label: '🪙 가벼운 지갑 응원 지원금' },
@@ -16,6 +16,7 @@ const SECRET_COUPONS = {
   '00b02d112e0278c41b60061add15b9ca8328bbcb18191b71e8324f84e0292d48': { gold: 200000, label: '🌟 별무리 농장의 큰 선물' },
   '5fce296b2934244725dbcea9683a5d358e3187c393775821264879f5c400fa0c': { gold: 300000, label: '🏆 전설의 농부 특별 보상' },
   '82cfc007e43faada57ff42e5b5744107ca7092130a48562f1d603ac52110dda6': { gold: 400000, label: '🌈 무지갯빛 황금 보물상자' },
-  '99f44a36ba0f56a333c8ed5733119922435730c166a6bab4d78f172cff8ea4dc': { gold: 500000, label: '🐉 별무리 대부호의 비밀 유산' }
+  '99f44a36ba0f56a333c8ed5733119922435730c166a6bab4d78f172cff8ea4dc': { gold: 500000, label: '🐉 별무리 대부호의 비밀 유산' },
+  '9ab07d68abe204a1066888368d9c304219296dcfbfc6db92e413f5b63e1c67dd': { gold: 600000, label: '🎉 업데이트 기념 60만 골드 선물' },
 };
 const ADMIN_HASH = "75992a5ac67ff644d3063976c2effd10bdd93fcc109798e3d5c1acf2e530d01a";

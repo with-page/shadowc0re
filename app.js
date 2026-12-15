@@ -36,21 +36,229 @@
     ].forEach(([id, name, icon, description]) => {
       ITEM_MASTER_MAP[id] = { id, name, category: 'consumable', rarity: 'STAR', icon, boxId: -6, boxName: '히든 업적 보상', isMystery: false, description };
     });
+    // ───────────────────────────────────────────────────────────
+    // 1) 상자 수집률
+    // ───────────────────────────────────────────────────────────
+    function boxProgress(box) {
+      const items = (box && box.items) || [];
+      const ever = state.everObtained || {};
+      const got = items.filter(it => (state.inventory[it.id] || 0) > 0 || ever[it.id]).length;
+      return { got, total: items.length, pct: items.length ? Math.round(got / items.length * 100) : 0 };
+    }
+    function renderBoxProgress(box, idx) {
+      const pr = boxProgress(box);
+      const el = document.getElementById(`box-prog-${idx}`);
+      if (el) el.innerHTML = `<div class="prog-track"><div class="prog-fill" style="width:${pr.pct}%"></div></div><div class="prog-text">${pr.got}/${pr.total}</div>`;
+      return pr;
+    }
+
+    // ───────────────────────────────────────────────────────────
+    // 2) 출석 체크: 하루 한 번, 7일 주기 (별 보상은 여기서 고쳐요)
+    // ───────────────────────────────────────────────────────────
+    const CHECKIN_REWARDS = [1000, 1500, 2000, 2500, 3000, 4000, 10000];   // 1일차 ~ 7일차 ⭐
+    // 누적 출석일 칭호 (연속이 끊겨도 누적은 유지돼요)
+    const CHECKIN_TITLES = [
+      { id: 'checkin_title_7',   at: 7,   name: '매일 별을 마주하는 자', icon: '📅', description: '샤샤의 비밀상점에 누적 7일 출석한 부지런한 손님에게 주어지는 칭호입니다.' },
+      { id: 'checkin_title_30',  at: 30,  name: '한 달의 별빛',          icon: '🌙', description: '샤샤의 비밀상점에 누적 30일 출석해, 한 달 치 별빛을 함께한 손님에게 주어지는 칭호입니다.' },
+      { id: 'checkin_title_100', at: 100, name: '백 번째 아침의 별',     icon: '🌅', description: '샤샤의 비밀상점에 누적 100일 출석한 진정한 단골에게만 주어지는 칭호입니다.' }
+    ];
+    CHECKIN_TITLES.forEach(({ id, name, icon, description }) => {
+      ITEM_MASTER_MAP[id] = { id, name, category: 'title', rarity: 'HIDE', icon, boxId: -10, boxName: '출석 업적', isMystery: false, description };
+    });
+    function localDateStr(d = new Date()) {
+      const z = v => String(v).padStart(2, '0');
+      return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+    }
+    function checkinInfo() {
+      const c = state.checkin || (state.checkin = { last: '', streak: 0, total: 0 });
+      const today = localDateStr();
+      const t = new Date(); const yest = localDateStr(new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1));
+      const claimed = c.last === today;
+      const continuing = claimed || c.last === yest;
+      const streak = claimed ? c.streak : (continuing ? c.streak : 0);       // 오늘 받기 전까지 이어진 일수
+      const dayIdx = claimed ? (c.streak - 1) % CHECKIN_REWARDS.length : streak % CHECKIN_REWARDS.length;   // 오늘 칸
+      return { c, claimed, streak, dayIdx };
+    }
+    function maybeShowCheckin() {
+      if (!state.hasSetNickname || !state.tutorialSeen) return;
+      if (document.getElementById('update-notice-modal') || document.getElementById('checkin-modal')) return;
+      if (checkinInfo().claimed) return;
+      openCheckin();
+    }
+    function closeCheckin() { const m = document.getElementById('checkin-modal'); if (m) m.remove(); }
+    function openCheckin() {
+      closeCheckin();
+      const { claimed, streak, dayIdx } = checkinInfo();
+      const m = document.createElement('div');
+      m.id = 'checkin-modal';
+      m.className = 'fixed inset-0 z-[115] flex items-center justify-center bg-[#3f4675]/50 backdrop-blur-sm p-4';
+      m.addEventListener('click', e => { if (e.target === m) closeCheckin(); });
+      const cells = CHECKIN_REWARDS.map((r, i) => {
+        const done = claimed ? i <= dayIdx : i < dayIdx;
+        const today = i === dayIdx && !claimed;
+        const last = i === CHECKIN_REWARDS.length - 1;
+        return `<div class="checkin-cell ${done ? 'is-done' : ''} ${today ? 'is-today' : ''} ${last ? 'is-last' : ''}">
+          <div class="text-[10px] font-bold opacity-80">${i + 1}일</div>
+          <div class="text-lg leading-none my-0.5">${done ? '✅' : (last ? '🎁' : '⭐')}</div>
+          <div class="text-[10px] font-bold">${r.toLocaleString('ko-KR')}</div>
+        </div>`;
+      }).join('');
+      const shownStreak = claimed ? state.checkin.streak : streak;
+      m.innerHTML = `<div class="pastel-card w-full max-w-sm p-6 text-center max-h-[88vh] overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="text-5xl mb-2">📅</div>
+        <h3 class="text-base sm:text-lg font-bold text-[#44476a]">출석 체크</h3>
+        <p class="text-[11px] text-[#7a7fa3] mt-1">${shownStreak > 0 ? `현재 ${shownStreak}일 연속 출석 중이에요!` : '오늘부터 출석을 시작해 보세요!'} 하루라도 건너뛰면 1일차부터 다시 시작해요.</p>
+        <div class="checkin-grid mt-4">${cells}</div>
+        <button type="button" id="checkin-btn" ${claimed ? 'disabled' : ''} onclick="claimCheckin()" class="mt-5 w-full py-2.5 rounded-full text-sm font-bold ${claimed ? 'bg-[#f2f4ff] text-[#8a90b5] cursor-default' : 'bg-gradient-to-r from-[#8cc8ff] via-[#b8b5ff] to-[#f4a7d6] text-white cursor-pointer'}">${claimed ? '오늘은 이미 출석했어요 ✓' : `출석하고 ⭐ ${CHECKIN_REWARDS[dayIdx].toLocaleString('ko-KR')} 받기`}</button>
+        <button type="button" onclick="closeCheckin()" class="mt-2 w-full py-2 rounded-full bg-[#f2f4ff] text-[#646c9c] text-xs font-bold cursor-pointer">닫기</button>
+      </div>`;
+      document.body.appendChild(m);
+    }
+    function claimCheckin() {
+      const info = checkinInfo();
+      if (info.claimed) return;
+      const reward = CHECKIN_REWARDS[info.dayIdx];
+      const f = ensureFarmState();
+      f.stars += reward;
+      state.checkin = { last: localDateStr(), streak: info.streak + 1, total: (info.c.total || 0) + 1 };
+      playSfx('coin');
+      const newTitles = CHECKIN_TITLES.filter(t => state.checkin.total >= t.at && !state.inventory[t.id]);
+      newTitles.forEach(t => { state.inventory[t.id] = 1; });
+      saveState();
+      renderAll();
+      showToast(`📅 ${state.checkin.streak}일 연속 출석! ⭐ +${reward.toLocaleString('ko-KR')}`);
+      if (newTitles.length) setTimeout(() => showToast(`🏅 [HIDE] ${newTitles.map(t => t.name).join(' · ')} 칭호를 획득했어요!`, 3200), 900);
+      openCheckin();
+    }
+
+    // ───────────────────────────────────────────────────────────
+    // 3) 업적(칭호) 도감: 모은 칭호는 보여주고, 못 모은 칭호는 힌트만 보여줘요
+    // ───────────────────────────────────────────────────────────
+    const ACHIEVEMENT_HINTS = [
+      ['농장', FARM_TITLE_IDS.first, '농장에서 첫 수확을 해 보세요.'],
+      ['농장', FARM_TITLE_IDS.collector, '별씨앗을 누적 10,000개 수확하세요.'],
+      ['농장', FARM_TITLE_IDS.owner, '농장 레벨 5를 달성하세요.'],
+      ['농장', FARM_TITLE_IDS.golden, '별씨앗을 누적 100,000개 수확하세요.'],
+      ['농장', FARM_TITLE_IDS.coco, '펫과의 친밀도를 최대로 올려 보세요.'],
+      ['수집', 'secret_title_all_collector', '상점의 모든 상자 아이템을 한 번씩 모아 보세요.'],
+      ['수집', 'star_title_gourmet', '모든 소모품을 한 번씩 얻어 보세요.'],
+      ['수집', 'star_title_rose_garden', '장미 정원 상자의 아이템을 모두 모아 보세요.'],
+      ['출석', 'checkin_title_7', '누적 7일 출석하세요.'],
+      ['출석', 'checkin_title_30', '누적 30일 출석하세요.'],
+      ['출석', 'checkin_title_100', '누적 100일 출석하세요.'],
+      ['사용 금액', 'spend_title_300k', '누적 300,000 G를 사용하세요.'],
+      ['사용 금액', 'spend_title_1m', '누적 1,000,000 G를 사용하세요.'],
+      ['사용 금액', 'spend_title_3m', '누적 3,000,000 G를 사용하세요.'],
+      ['사용 금액', 'spend_title_5m', '누적 5,000,000 G를 사용하세요.'],
+      ['사용 금액', 'spend_title_10m', '누적 10,000,000 G를 사용하세요.'],
+      ['히든', 'star_title_hundred', '상자를 많이 열어 보세요. (총 100번)'],
+      ['히든', 'star_title_night_owl', '모두가 잠든 깊은 밤에 찾아와 보세요.'],
+      ['히든', 'star_title_gift', '샤샤가 건네는 작은 선물을 받아 보세요.'],
+      ['히든', 'star_title_seed', '코코에게 특별한 간식을 나눠 주세요.'],
+      ['히든', 'secret_title_star_keeper', '화면 구석을 잘 살펴보세요. 작은 별이 숨어 있어요.'],
+      ['히든', 'special_title_refund_million', '아이템을 되팔아 환급금을 많이 모아 보세요.'],
+      ['히든', 'special_title_10m_vvip', '아주 큰 손이 되어 보세요.'],
+      ['히든', 'star_title_hidden_all', '별 칭호를 전부 모은 자에게 나타나요.']
+    ];
+    function closeAchievements() { const m = document.getElementById('achievements-modal'); if (m) m.remove(); }
+    function openAchievements() {
+      closeAchievements();
+      const ever = state.everObtained || {};
+      const have = id => (state.inventory[id] || 0) > 0 || !!ever[id];
+      const list = ACHIEVEMENT_HINTS.filter(([, id]) => ITEM_MASTER_MAP[id]);
+      const done = list.filter(([, id]) => have(id)).length;
+      const groups = [...new Set(list.map(x => x[0]))];
+      const body = groups.map(g => {
+        const rows = list.filter(x => x[0] === g).map(([, id, hint]) => {
+          const it = ITEM_MASTER_MAP[id]; const ok = have(id);
+          return `<div class="ach-row ${ok ? 'is-done' : ''}">
+            <div class="ach-icon">${ok ? (it.icon || '🏅') : '❔'}</div>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold ${ok ? 'text-[#44476a]' : 'text-[#8a90b5]'}">${ok ? it.name : '???'}</div>
+              <div class="text-[11px] leading-relaxed break-keep mt-0.5 ${ok ? 'text-[#5a6399]' : 'text-[#9aa0c2]'}">${ok ? (it.description || '') : hint}</div>
+            </div>
+            ${ok ? '<div class="ach-badge">획득</div>' : ''}
+          </div>`;
+        }).join('');
+        return `<div class="mt-4"><div class="text-[11px] font-bold text-[#7a7fa3] mb-1.5">${g}</div><div class="space-y-1.5">${rows}</div></div>`;
+      }).join('');
+      const m = document.createElement('div');
+      m.id = 'achievements-modal';
+      m.className = 'fixed inset-0 z-[96] flex items-center justify-center bg-[#3f4675]/50 backdrop-blur-sm p-3 sm:p-5';
+      m.addEventListener('click', e => { if (e.target === m) closeAchievements(); });
+      m.innerHTML = `<div class="pastel-card w-full max-w-lg p-5 sm:p-6 max-h-[90vh] flex flex-col" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-base sm:text-lg font-bold text-[#44476a]">🏅 업적 도감</h3>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-full bg-[#fff8e8] border border-[#f1dfb7] text-[11px] font-bold text-[#a58a55]">${done} / ${list.length}</span>
+            <button type="button" onclick="closeAchievements()" class="text-xs px-3 py-1.5 rounded-full bg-[#f2f4ff] text-[#646c9c] font-bold cursor-pointer">닫기</button>
+          </div>
+        </div>
+        <div class="prog-track mt-3"><div class="prog-fill" style="width:${list.length ? Math.round(done / list.length * 100) : 0}%"></div></div>
+        <div class="overflow-y-auto flex-1 min-h-0 pr-1 pb-2">${body}</div>
+      </div>`;
+      document.body.appendChild(m);
+    }
+
+    // 업데이트 안내 팝업: 기존 유저가 접속하면 딱 한 번 보여줘요.
+    // 새 소식을 알리고 싶을 때는 id를 새로 바꾸고(예: 'update-2026-12-20') 아래 내용을 고치세요.
+    // id가 바뀌면 이미 본 유저에게도 다시 한 번 떠요. 처음 입장하는 신규 유저에게는 뜨지 않아요.
+    const UPDATE_NOTICE = {
+      id: 'update-2026-12-15',
+      title: '새로운 소식이 도착했어요!',
+      icon: '🌹',
+      items: [
+        ['🌹', '장미 정원 상자 오픈', '꽃을 테마로 한 의상 40종이 새로 들어왔어요.'],
+        ['🛍️', '별 상점 신규 상품', '별 상점에 새 상품이 추가됐어요. 농장에서 모은 ⭐로 만나 보세요.'],
+        ['🏅', '새 히든 칭호', '장미 정원 상자의 모든 아이템을 모으면 특별한 칭호를 받을 수 있어요.'],
+        ['📊', '상자 수집률', '상자마다 지금까지 모은 아이템 수가 표시돼요.'],
+        ['📅', '출석 체크', '매일 접속하면 별을 받아요. 연속으로 출석할수록 더 많이 받고, 누적 출석일 칭호도 있어요.'],
+        ['📖', '업적 도감', '칭호와 업적을 한눈에 볼 수 있어요. ⚙️ 설정 메뉴에서 열 수 있어요.']
+      ]
+    };
+    function closeUpdateNotice() {
+      const m = document.getElementById('update-notice-modal');
+      if (m) m.remove();
+      if (state.seenNoticeId !== UPDATE_NOTICE.id) { state.seenNoticeId = UPDATE_NOTICE.id; saveState(); }
+      setTimeout(maybeShowCheckin, 250);   // 안내를 닫은 뒤에 출석 체크가 이어서 떠요
+    }
+    function maybeShowUpdateNotice() {
+      if (document.getElementById('update-notice-modal')) return true;
+      if (state.seenNoticeId === UPDATE_NOTICE.id) return false;
+      if (!state.hasSetNickname || !state.tutorialSeen) return false;   // 신규 유저는 제외
+      const m = document.createElement('div');
+      m.id = 'update-notice-modal';
+      m.className = 'fixed inset-0 z-[120] flex items-center justify-center bg-[#3f4675]/50 backdrop-blur-sm p-4';
+      m.addEventListener('click', e => { if (e.target === m) closeUpdateNotice(); });
+      m.innerHTML = `<div class="pastel-card w-full max-w-sm p-6 text-center max-h-[88vh] overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="text-5xl mb-2">${UPDATE_NOTICE.icon}</div>
+        <h3 class="text-base sm:text-lg font-bold text-[#44476a]">${UPDATE_NOTICE.title}</h3>
+        <div class="mt-4 space-y-2 text-left">${UPDATE_NOTICE.items.map(([ic, t, d]) => `
+          <div class="flex gap-3 rounded-2xl bg-[#f5f7ff] border border-[#dfe4ff] p-3">
+            <div class="text-2xl leading-none">${ic}</div>
+            <div class="min-w-0"><div class="text-xs font-bold text-[#44476a]">${t}</div><div class="text-[11px] text-[#5a6399] leading-relaxed break-keep mt-0.5">${d}</div></div>
+          </div>`).join('')}</div>
+        <button type="button" onclick="closeUpdateNotice()" class="mt-5 w-full py-2.5 rounded-full bg-gradient-to-r from-[#8cc8ff] via-[#b8b5ff] to-[#f4a7d6] text-white text-sm font-bold cursor-pointer">확인했어요!</button>
+      </div>`;
+      document.body.appendChild(m);
+      return true;
+    }
+
     // 별 상점: 농장에서 모은 ⭐로 사는 상품. 가격(price)과 구매 제한(limit)은 여기서만 고치면 돼요.
     // name/icon/description이 없는 항목(물약)은 이미 있는 아이템을 그대로 판매해요.
     const STAR_SHOP = [
-      { id: 'ticket_coco_grace', name: '코코의 가호', icon: '🐹', price: 1004, limit: 1,
-        description: '애정이 1000% 증가하는 코코의 가호입니다. 1회만 구매할 수 있어요. 운영진에게 이 화면을 보여주세요.' },
       { id: 'mys_r_potion_mp', price: 3000 },       // 수확 요정의 비약 (기존 아이템)
       { id: 'mys_r_potion_hp', price: 5000 },       // 별빛 영양제 (기존 아이템)
+      { id: 'ticket_coco_grace', name: '코코의 가호', icon: '🐹', price: 1004, limit: 1,
+        description: '애정이 1000% 증가하는 코코의 가호입니다. 1회만 구매할 수 있어요.' },
       { id: 'ticket_shane_blessing_10', name: '셰인의 축복 (레벨업 +10)', icon: '✨', price: 50000, limit: 1,
         description: '레벨이 10 오르는 셰인의 축복 이용권입니다. 1회만 구매할 수 있어요. 운영진에게 이 화면을 보여주세요.' },
       { id: 'ticket_kiss_grace', name: '키스의 가호', icon: '🎯', price: 200000, limit: 1,
         description: '크리티컬이 5% 증가하는 키스의 가호입니다. 1회만 구매할 수 있어요. 운영진에게 이 화면을 보여주세요.' },
       { id: 'ticket_malang_grace', name: '말랑의 가호', icon: '🛡️', price: 200000, limit: 1,
         description: '영구적으로 방어력이 10% 증가하는 말랑의 가호입니다. 1회만 구매할 수 있어요. 운영진에게 이 화면을 보여주세요.' },
-      { id: 'ticket_custom_weapon_skin', name: '커스텀 무기 스킨 제작권', icon: '🗡️', price: 300000,
-        description: '원하는 콘셉트로 무기 스킨을 직접 주문 제작할 수 있는 이용권입니다. 원하는 디자인과 함께 운영진에게 이 화면을 보여주세요.' },
+      { id: 'ticket_custom_weapon_skin', name: '커스텀 무기 제작권', icon: '🗡️', price: 300000,
+        description: '원하는 콘셉트로 무기 스킨을 직접 주문 제작할 수 있는 이용권입니다. 사용시 이용권 이미지를 언급하고 무기를 바꿔주세요!' },
       { id: 'ticket_jump_100', name: '100레벨 점핑권', icon: '🚀', price: 500000, limit: 2,
         description: '캐릭터를 100레벨로 점핑시켜 주는 이용권입니다. 최대 2회까지만 구매할 수 있어요. 운영진에게 이 화면을 보여주세요.' },
       { id: 'ticket_sss_pet', name: 'SSS 펫 교환권', icon: '🐾', price: 800000,
@@ -89,11 +297,14 @@
         hiddenTitleAwarded: false,
         hiddenRewardChoice: '',
         tutorialSeen: false,
+        seenNoticeId: '',
+        checkin: { last: '', streak: 0, total: 0 },
         gourmetAwarded: false,
+        roseAwarded: false,
         everObtained: {},
         starShop: {},
         sssPetLog: [],
-        pity: { 0: 0, 1: 0, 2: 0 },
+        pity: { 0: 0, 1: 0, 2: 0, 3: 0 },
         equipped: { outfit: null, wingtail: null, title: null },
         history: [],
         usedCoupons: [],
@@ -227,16 +438,19 @@
       }).filter(Boolean);
       o.usedCoupons = (Array.isArray(p.usedCoupons) ? p.usedCoupons : []).slice(0, 200).map(s => String(s).slice(0, 80));
       o.pity = {};
-      [0, 1, 2].forEach(i => o.pity[i] = n(p.pity && p.pity[i], PITY_LIMIT));
+      [0, 1, 2, 3].forEach(i => o.pity[i] = n(p.pity && p.pity[i], PITY_LIMIT));
       ['refundMillionTitleAwarded','collectorTitleAwarded','secretKeyFound','secretTitleAwarded','welcomeGiftClaimed'].forEach(k => o[k] = !!p[k]);
       o.secretStarClicks = n(p.secretStarClicks, 100000);
       o.luck = Math.min(100, Math.max(0, Number((Number(p.luck) || 0).toFixed(2))));
       o.hiddenTitleAwarded = !!p.hiddenTitleAwarded;
       o.hiddenRewardChoice = ['shane', 'kiss'].includes(p.hiddenRewardChoice) ? p.hiddenRewardChoice : '';
-      o.selectedBoxId = [0, 1, 2].includes(p.selectedBoxId) ? p.selectedBoxId : 0;
+      o.selectedBoxId = [0, 1, 2, 3].includes(p.selectedBoxId) ? p.selectedBoxId : 0;
       o.farm = sanitizeFarmState(p.farm);
       o.tutorialSeen = !!p.tutorialSeen;
+      o.seenNoticeId = String(p.seenNoticeId || '').slice(0, 60);
+      { const c = p.checkin || {}; o.checkin = { last: /^\d{4}-\d{2}-\d{2}$/.test(c.last) ? c.last : '', streak: n(c.streak, 100000), total: n(c.total, 100000) }; }
       o.gourmetAwarded = !!p.gourmetAwarded;
+      o.roseAwarded = !!p.roseAwarded;
       o.sssPetLog = (Array.isArray(p.sssPetLog) ? p.sssPetLog : []).slice(0, 10).map(x => {
         const t = (k, len = 120) => String((x && x[k]) || '').slice(0, len);
         return { icon: t('icon', 8), species: t('species'), color: t('color'), pattern: t('pattern'), eyes: t('eyes'), accessory: t('accessory'), mood: t('mood'), size: t('size'), prompt: t('prompt', 700), time: t('time', 10) };
@@ -1689,9 +1903,8 @@
       showToast(`🌟 농장 업그레이드 완료! 농장 Lv. ${getFarmLevel()}`);
     }
 
-    // 별 상점 팝업: 한 줄 목록, 이름을 누르면 설명이 펼쳐져요
+    // 별 상점 팝업: 카드 크기는 모두 같고, 카드를 누르면 설명 모달이 떠요
     let _starShopSig = '';
-    let _starShopOpenId = '';
     function openStarShop() {
       playSfx('click');
       let ov = document.getElementById('star-shop-modal');
@@ -1702,21 +1915,40 @@
         ov.addEventListener('click', e => { if (e.target === ov) closeStarShop(); });
         document.body.appendChild(ov);
       }
-      _starShopOpenId = '';
       _starShopSig = '';
       renderStarShop();
     }
-    function closeStarShop() { const ov = document.getElementById('star-shop-modal'); if (ov) ov.remove(); }
-    function toggleStarShopDesc(id) {
-      _starShopOpenId = _starShopOpenId === id ? '' : id;
-      renderStarShop();
+    function closeStarShop() { closeStarShopDesc(); const ov = document.getElementById('star-shop-modal'); if (ov) ov.remove(); }
+    function closeStarShopDesc() { const d = document.getElementById('star-shop-desc-modal'); if (d) d.remove(); }
+    function openStarShopDesc(id) {
+      const s = STAR_SHOP.find(x => x.id === id);
+      const it = s && ITEM_MASTER_MAP[id];
+      if (!s || !it) return;
+      playSfx('click');
+      closeStarShopDesc();
+      const cnt = (state.starShop || {})[id] || 0;
+      const sp = isSp(it.rarity);
+      const limitTag = s.limit ? `${s.limit}회 한정${cnt ? ` · ${cnt}/${s.limit}` : ''}` : '';
+      const d = document.createElement('div');
+      d.id = 'star-shop-desc-modal';
+      d.className = 'fixed inset-0 z-[110] flex items-center justify-center bg-[#3f4675]/50 backdrop-blur-sm p-4';
+      d.addEventListener('click', e => { if (e.target === d) closeStarShopDesc(); });
+      d.innerHTML = `<div class="pastel-card w-full max-w-sm p-6 text-center max-h-[85vh] overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="text-5xl mb-2">${it.icon || '✦'}</div>
+        <h3 class="text-base font-bold text-[#44476a] break-keep leading-snug"><span class="${sp ? 'vvip-fancy-text' : ''}">${it.name}</span></h3>
+        ${limitTag ? `<div class="text-[11px] font-bold text-[#c75d99] mt-1">${limitTag}</div>` : ''}
+        <div class="text-xs font-bold text-[#b37b2b] mt-2">${s.price.toLocaleString('ko-KR')} ⭐</div>
+        <p class="mt-3 rounded-2xl bg-[#f5f7ff] border border-[#dfe4ff] p-3 text-left text-xs text-[#5a6399] leading-relaxed break-keep">${it.description || ''}</p>
+        <button type="button" onclick="closeStarShopDesc()" class="mt-4 w-full py-2 rounded-full bg-[#f2f4ff] text-[#646c9c] text-xs font-bold cursor-pointer">닫기</button>
+      </div>`;
+      document.body.appendChild(d);
     }
     function renderStarShop() {
       const ov = document.getElementById('star-shop-modal');
       if (!ov) return;                                 // 팝업이 닫혀 있으면 할 일이 없어요
       const f = ensureFarmState();
       const bought = state.starShop || {};
-      const sig = Math.floor(f.stars) + '#' + _starShopOpenId + '#' + STAR_SHOP.map(s => `${s.id}:${bought[s.id] || 0}:${state.inventory[s.id] || 0}`).join('|');
+      const sig = Math.floor(f.stars) + '#' + STAR_SHOP.map(s => `${s.id}:${bought[s.id] || 0}:${state.inventory[s.id] || 0}`).join('|');
       if (sig === _starShopSig) return;                // 변화가 없으면 다시 그리지 않아요
       _starShopSig = sig;
       const prevList = ov.querySelector('[data-shop-list]');
@@ -1727,7 +1959,6 @@
         const cnt = bought[s.id] || 0;
         const soldOut = !!s.limit && cnt >= s.limit;
         const can = f.stars >= s.price;
-        const open = _starShopOpenId === s.id;
         const safeRarity = RARITY_LABELS[it.rarity] ? it.rarity : 'N';
         const rInfo = RARITY_LABELS[safeRarity];
         const sp = isSp(it.rarity);
@@ -1738,19 +1969,18 @@
         const btn = soldOut
           ? `<button type="button" disabled class="w-full min-h-[36px] py-2 px-2 rounded-full font-bold ${btnCls}">구매 완료</button>`
           : `<button type="button" onclick="buyStarShopItem('${s.id}')" class="w-full min-h-[36px] py-2 px-2 rounded-full font-bold ${btnCls}">구매 · ${s.price.toLocaleString('ko-KR')} ⭐</button>`;
-        return `<div class="inv-card p-3 rounded-2xl flex flex-col justify-between gap-2 min-w-0 ${sp ? 'title-badge-' + it.rarity : `rarity-${safeRarity}`}" data-r="${safeRarity}">
+        return `<div class="shop-card inv-card p-3 rounded-2xl flex flex-col justify-between gap-2 min-w-0 ${sp ? 'title-badge-' + it.rarity : `rarity-${safeRarity}`}" data-r="${safeRarity}">
           <div class="relative z-10 min-w-0">
             <div class="flex items-center justify-between gap-1 mb-1.5">
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${rInfo.badge}">${safeRarity}</span>
               <span class="px-2 py-0.5 rounded-full bg-white/90 text-[10px] font-bold text-[#5a6399] border border-[#dce2ff]">보유 x${state.inventory[s.id] || 0}</span>
             </div>
-            <button type="button" onclick="toggleStarShopDesc('${s.id}')" aria-expanded="${open}" class="w-full text-center py-1.5 cursor-pointer group">
+            <button type="button" onclick="openStarShopDesc('${s.id}')" aria-haspopup="dialog" class="w-full text-center py-1.5 cursor-pointer group">
               <div class="text-3xl mb-1 group-hover:scale-110 transition-transform">${it.icon || '✦'}</div>
-              <div class="text-xs font-bold text-[#44476a] whitespace-normal break-keep leading-snug min-h-[40px] flex items-center justify-center"><span class="${sp ? 'vvip-fancy-text' : ''}">${it.name}</span></div>
-              ${limitTag ? `<div class="text-[10px] font-bold text-[#c75d99] mt-0.5">${limitTag}</div>` : ''}
-              <div class="text-[10px] text-[#7a7fa3] mt-1">${open ? '▴ 설명 닫기' : '▾ 설명 보기'}</div>
+              <div class="shop-name text-xs font-bold text-[#44476a] whitespace-normal break-keep leading-snug"><span class="${sp ? 'vvip-fancy-text' : ''}">${it.name}</span></div>
+              <div class="shop-limit-slot text-[10px] font-bold text-[#c75d99] mt-0.5">${limitTag || '&nbsp;'}</div>
+              <div class="text-[10px] text-[#7a7fa3] mt-1">ⓘ 설명 보기</div>
             </button>
-            ${open ? `<div class="mt-1 rounded-xl bg-white/80 p-2 text-left text-[11px] text-[#5a6399] leading-relaxed">${it.description || ''}</div>` : ''}
           </div>
           <div class="relative z-10 flex flex-col gap-1.5 mt-2 pt-2 border-t border-black/5 text-xs">${btn}</div>
         </div>`;
@@ -1763,8 +1993,8 @@
             <button type="button" onclick="closeStarShop()" class="text-xs px-3 py-1.5 rounded-full bg-[#f2f4ff] text-[#646c9c] font-bold cursor-pointer">닫기</button>
           </div>
         </div>
-        <p class="text-[10px] sm:text-xs text-[#8a90b5] mb-3">이름을 누르면 설명이 나와요. 구매한 상품은 가방에 들어오고, 물약과 SSS 펫 교환권은 직접 사용하고 나머지 이용권은 운영진에게 가방 화면을 보여주세요.</p>
-        <div data-shop-list class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 overflow-y-auto p-2 pb-4 flex-1 min-h-0 auto-rows-max content-start items-start">${cards}</div>
+        <p class="text-[10px] sm:text-xs text-[#8a90b5] mb-3">상품을 누르면 설명이 나와요. 구매한 상품은 가방에 들어오고, 물약과 SSS 펫 교환권은 직접 사용하고 나머지 이용권은 운영진에게 가방 화면을 보여주세요.</p>
+        <div data-shop-list class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 overflow-y-auto p-2 pb-4 flex-1 min-h-0 auto-rows-max content-start items-stretch">${cards}</div>
       </div>`;
       const nl = ov.querySelector('[data-shop-list]');
       if (nl) nl.scrollTop = prevScroll;
@@ -2849,7 +3079,7 @@
         return true;
       });
 
-      const rarityOrder = { VVIP: -1, STAR: -1, FARM: -1, SSR: 0, SR: 1, R: 2, N: 3 };
+      const rarityOrder = { VVIP: -1, STAR: -1, HIDE: -1, FARM: -1, SSR: 0, SR: 1, R: 2, N: 3 };
       filtered.sort((a, b) => {
         const ra = rarityOrder[ITEM_MASTER_MAP[a].rarity] ?? 9;
         const rb = rarityOrder[ITEM_MASTER_MAP[b].rarity] ?? 9;
@@ -3048,6 +3278,11 @@
           badgeGrad.addColorStop(0.5, '#d9f99d');
           badgeGrad.addColorStop(1, '#bbf7d0');
           ctx.strokeStyle = '#6fcf8a';
+        } else if (titleItem.rarity === 'HIDE') {
+          badgeGrad.addColorStop(0, '#d9f7f1');
+          badgeGrad.addColorStop(0.5, '#9fecdd');
+          badgeGrad.addColorStop(1, '#6fdccf');
+          ctx.strokeStyle = '#2dd4bf';
         } else if (isSp(titleItem.rarity)) {
           badgeGrad.addColorStop(0, '#fff29c');
           badgeGrad.addColorStop(0.35, '#ffcae8');
@@ -3082,7 +3317,7 @@
       ctx.stroke();
 
       ctx.fillStyle = titleItem
-        ? (titleItem.rarity === 'FARM' ? '#1f5a2b' : isSp(titleItem.rarity) ? '#4a2300' : titleItem.rarity === 'SSR' ? '#7a4408' : titleItem.rarity === 'SR' ? '#6b2b94' : titleItem.rarity === 'R' ? '#255d99' : '#b84f8b')
+        ? (titleItem.rarity === 'FARM' ? '#1f5a2b' : titleItem.rarity === 'HIDE' ? '#0f5f59' : isSp(titleItem.rarity) ? '#4a2300' : titleItem.rarity === 'SSR' ? '#7a4408' : titleItem.rarity === 'SR' ? '#6b2b94' : titleItem.rarity === 'R' ? '#255d99' : '#b84f8b')
         : '#b5769d';
       ctx.font = titleItem && isSp(titleItem.rarity) ? 'bold 14px "Galmuri11", sans-serif' : 'bold 16px "Galmuri11", sans-serif';
       ctx.fillText(titleLine, width / 2, cardY + 153);
@@ -3193,7 +3428,7 @@
       ctx.textAlign = 'left';
       ctx.fillStyle = '#6f759c';
       ctx.font = 'bold 18px "Galmuri11", sans-serif';
-      const rarityOrder = { VVIP: -1, STAR: -1, FARM: -1, SSR: 0, SR: 1, R: 2, N: 3 };
+      const rarityOrder = { VVIP: -1, STAR: -1, HIDE: -1, FARM: -1, SSR: 0, SR: 1, R: 2, N: 3 };
       const ownedItems = Object.keys(state.inventory)
         .filter(id => (state.inventory[id] || 0) > 0 && ITEM_MASTER_MAP[id])
         .map(id => ITEM_MASTER_MAP[id])
@@ -3374,22 +3609,32 @@
       document.getElementById('stat-n').textContent = state.rarityCounts.N || 0;
     }
 
+    // 상자 안의 모든 아이템을 (보유 중이거나 한 번이라도) 얻었는지
+    function isBoxCleared(box) {
+      return !!box && Array.isArray(box.items) && box.items.length > 0 && box.items.every(it =>
+        (state.inventory[it.id] || 0) > 0 || !!(state.everObtained && state.everObtained[it.id]));
+    }
+
     function renderBoxSection() {
       const box = GACHA_BOXES[state.selectedBoxId] || GACHA_BOXES[0];
 
-      [0, 1, 2].forEach(idx => {
+      [0, 1, 2, 3].forEach(idx => {
         const tab = document.getElementById(`box-tab-${idx}`);
         if (!tab) return;
         const tabTheme = {
           1: { on: 'bg-gradient-to-b from-[#fff5fb] to-[#ffe8f4] border-[#f08cc3] shadow-[0_5px_0_#f5c0de]', hover: 'hover:border-[#f4a7d6]' },
           0: { on: 'bg-gradient-to-b from-[#eef8ff] to-[#dff0ff] border-[#6bb6f5] shadow-[0_5px_0_#b7dffb]', hover: 'hover:border-[#7cc4fa]' },
-          2: { on: 'bg-gradient-to-b from-[#f0fbf7] to-[#dff7ec] border-[#6fcfa8] shadow-[0_5px_0_#b5ebd6]', hover: 'hover:border-[#9ee0c5]' }
+          2: { on: 'bg-gradient-to-b from-[#f0fbf7] to-[#dff7ec] border-[#6fcfa8] shadow-[0_5px_0_#b5ebd6]', hover: 'hover:border-[#9ee0c5]' },
+          3: { on: 'bg-gradient-to-b from-[#fff3f6] to-[#ffe0e8] border-[#f27a98] shadow-[0_5px_0_#f8b8c8]', hover: 'hover:border-[#f4a3b5]' }
         }[idx];
         if (idx === box.id) {
-          tab.className = `p-2.5 sm:p-3.5 rounded-2xl sm:rounded-3xl border-[2.5px] text-center transition-all cursor-pointer ${tabTheme.on} scale-[1.02] flex flex-col items-center justify-between`;
+          tab.className = `relative p-2.5 sm:p-3.5 rounded-2xl sm:rounded-3xl border-[2.5px] text-center transition-all cursor-pointer ${tabTheme.on} scale-[1.02] flex flex-col items-center justify-between`;
         } else {
-          tab.className = `p-2.5 sm:p-3.5 rounded-2xl sm:rounded-3xl border-2 text-center transition-all cursor-pointer bg-white border-[#e2e6fa] ${tabTheme.hover} flex flex-col items-center justify-between`;
+          tab.className = `relative p-2.5 sm:p-3.5 rounded-2xl sm:rounded-3xl border-2 text-center transition-all cursor-pointer bg-white border-[#e2e6fa] ${tabTheme.hover} flex flex-col items-center justify-between`;
         }
+        renderBoxProgress(GACHA_BOXES[idx], idx);
+        const clearBadge = document.getElementById(`box-clear-${idx}`);
+        if (clearBadge) clearBadge.classList.toggle('invisible', !isBoxCleared(GACHA_BOXES[idx]));
       });
 
       const pullableCount = Math.floor(state.gold / box.cost);
@@ -3411,6 +3656,10 @@
       document.getElementById('active-box-icon').textContent = box.icon;
       document.getElementById('active-box-title').textContent = `✦ ${box.name} ✦`;
       document.getElementById('active-box-desc').textContent = box.description;
+      { const pr = boxProgress(box), pel = document.getElementById('active-box-progress');
+        if (pel) pel.innerHTML = `<div class="prog-text-lg">수집률 ${pr.got} / ${pr.total} (${pr.pct}%)</div><div class="prog-track prog-track-lg"><div class="prog-fill" style="width:${pr.pct}%"></div></div>`; }
+      const clearPanel = document.getElementById('active-box-clear');
+      if (clearPanel) clearPanel.classList.toggle('hidden', !isBoxCleared(box));
 
       document.getElementById('cost-1-label').textContent = `${box.cost.toLocaleString()} G`;
       document.getElementById('cost-5-label').textContent = `${(box.cost * 5).toLocaleString()} G`;
@@ -3425,7 +3674,7 @@
       document.getElementById('pool-count').textContent = box.items.length;
       poolGrid.innerHTML = '';
 
-      const rarityOrderForPool = { VVIP: -1, STAR: -1, FARM: -1, SSR: 0, SR: 1, R: 2, N: 3 };
+      const rarityOrderForPool = { VVIP: -1, STAR: -1, HIDE: -1, FARM: -1, SSR: 0, SR: 1, R: 2, N: 3 };
       [...box.items].sort((a, b) => (rarityOrderForPool[a.rarity] ?? 9) - (rarityOrderForPool[b.rarity] ?? 9)).forEach(item => {
         const ownedQty = state.inventory[item.id] || 0;
         const everGot = !!(state.everObtained && state.everObtained[item.id]);
@@ -3651,7 +3900,7 @@
       if (new Date().getHours() < 5) ch = grantStarTitle(STAR_NIGHT_ID, '🌌 [STAR] 새벽별을 마주한 자 칭호를 획득했어요!') || ch;
       if (state.totalPulls >= 100) ch = grantStarTitle(STAR_HUNDRED_ID, '💫 [STAR] 백 개의 별을 연 자 칭호를 획득했어요!') || ch;
       SPEND_TITLES.forEach(t => {
-        if ((state.totalSpent || 0) >= t.at) ch = grantStarTitle(t.id, `💸 [STAR] ${t.name} 칭호를 획득했어요! (누적 사용 ${t.at.toLocaleString()} G)`) || ch;
+        if ((state.totalSpent || 0) >= t.at) ch = grantStarTitle(t.id, `💸 [HIDE] ${t.name} 칭호를 획득했어요! (누적 사용 ${t.at.toLocaleString()} G)`) || ch;
       });
       if (state.welcomeGiftClaimed) ch = grantStarTitle(STAR_GIFT_ID, '🎁 [STAR] 샤샤가 건넨 첫 번째 별 칭호를 획득했어요!') || ch;
       if ((state.luck || 0) > 0) ch = grantStarTitle(STAR_SEED_ID, '🌻 [STAR] 코코의 해바라기별 칭호를 획득했어요!') || ch;
@@ -3666,6 +3915,10 @@
         state.gourmetAwarded = true; state.inventory[GOURMET_ID] = 1; ch = true;
         showToast('🍽️ 히든 칭호 [미식가] 획득! 모든 소모품을 맛봤어요!');
       }
+      if (!state.roseAwarded && ROSE_TARGETS.length && ROSE_TARGETS.every(id => state.everObtained[id])) {
+        state.roseAwarded = true; state.inventory[ROSE_TITLE_ID] = 1; ch = true;
+        showToast('🌹 히든 칭호 [사계절을 수놓은 꽃의 수집가] 획득! 장미 상자의 모든 아이템을 모았어요!');
+      }
       if (ch) { saveState(); renderAll(); }
       _starBusy = false;
       if (state.hiddenTitleAwarded && !state.hiddenRewardChoice) showHiddenRewardChoice();
@@ -3678,7 +3931,7 @@
       ['🐹', '농장에서 별 모으기', `${pet}${ga} 쉬지 않고 별씨앗을 모아요. 수확하기를 누르면 별씨앗 2개가 별(⭐) 1개로 바뀌어요. 자리를 비워도 최대 8시간까지 쌓여요.`],
       ['🌱', '시설 키우기', `모은 별로 터전·온실·창고를 업그레이드하면 더 빨리, 더 많이 모을 수 있어요. ${pet}${reul} 눌러 원하는 펫 이미지로 바꿀 수 있어요!`],
       ['🪙', '별을 골드로 교환', '상점의 골드 충전소에서 별 1개를 10 G로 바꿀 수 있어요. 충전에는 누적 한도가 있으니 농장도 꼭 들러 주세요.'],
-      ['🎁', '상자 열고 꾸미기', '골드로 칭호·겨울·미스터리 상자를 열어 보세요. 얻은 아이템은 가방에서 장착할 수 있어요. 음식은 펫에게 먹이면 포만감이 오르고, 이용권은 운영진에게 보여주면 사용할 수 있어요.'],
+      ['🎁', '상자 열고 꾸미기', '골드로 칭호·겨울·미스터리·장미 상자를 열어 보세요. 얻은 아이템은 가방에서 장착할 수 있어요. 음식은 펫에게 먹이면 포만감이 오르고, 이용권은 운영진에게 보여주면 사용할 수 있어요.'],
       ['👼', '가이드 다시 보기', '헤더의 천사를 탭하면 이 가이드를 언제든 다시 볼 수 있어요.<br>궁금한 점은 샤샤에게 문의하세용!']
     ];
     function getTutorialSteps() {
@@ -3841,6 +4094,9 @@
       checkAndAwardTenMillionTitle();
       initExtras();
       if (state.hasSetNickname && !state.tutorialSeen) setTimeout(openTutorial, 700);
+      // 신규 유저(아직 입장 전)는 이번 안내를 본 것으로 처리, 기존 유저에게는 안내 팝업 표시
+      if (!state.hasSetNickname && state.seenNoticeId !== UPDATE_NOTICE.id) { state.seenNoticeId = UPDATE_NOTICE.id; saveState(); }
+      else setTimeout(() => { if (!maybeShowUpdateNotice()) maybeShowCheckin(); }, 1000);
       // 헤더가 화면에 보이는 동안에는 상단 빠른 이동 바를 숨김
       (() => {
         const nav = document.querySelector('.mobile-top-nav'), hd = document.querySelector('header');

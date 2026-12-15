@@ -56,8 +56,13 @@ STAR_EXTRA.forEach(([id, name, icon, description]) => {
 });
 const GOURMET_ID = 'star_title_gourmet';
 const GOURMET_TARGETS = GACHA_BOXES.flatMap(b => b.items).filter(it => it.category === 'consumable').map(it => it.id);
-ITEM_MASTER_MAP[GOURMET_ID] = { id: GOURMET_ID, name: '미식가', category: 'title', rarity: 'STAR', icon: '🍽️', boxId: -6, boxName: '히든 업적', isMystery: false, description: '아르케인의 모든 소모품을 한 번씩 맛본 자에게만 주어지는 히든 칭호입니다.' };
+ITEM_MASTER_MAP[GOURMET_ID] = { id: GOURMET_ID, name: '미식가', category: 'title', rarity: 'HIDE', icon: '🍽️', boxId: -6, boxName: '히든 업적', isMystery: false, description: '아르케인의 모든 소모품을 한 번씩 맛본 자에게만 주어지는 히든 칭호입니다.' };
 ITEM_MASTER_MAP[STAR_HIDDEN_ID] = { id: STAR_HIDDEN_ID, name: '별들의 주인', category: 'title', rarity: 'STAR', icon: '🌠', boxId: -6, boxName: '히든 업적', isMystery: false, description: '일곱 개의 별 칭호를 모두 모은 자에게만 나타나는 히든 칭호입니다.' };
+
+// 장미 정원 상자(id 3)의 모든 아이템을 모으면 받는 히든 칭호
+const ROSE_TITLE_ID = 'star_title_rose_garden';
+const ROSE_TARGETS = (GACHA_BOXES.find(b => b.id === 3) || { items: [] }).items.map(it => it.id);
+ITEM_MASTER_MAP[ROSE_TITLE_ID] = { id: ROSE_TITLE_ID, name: '사계절을 수놓은 꽃의 수집가', category: 'title', rarity: 'HIDE', icon: '🌹', boxId: -9, boxName: '히든 업적', isMystery: false, description: '샤샤의 장미 정원 상자에 담긴 꽃빛 의상을 모두 모아, 사계절의 꽃을 한 벌씩 수놓은 자에게만 주어지는 히든 칭호입니다.' };
 
 // 누적 사용 금액 칭호 (state.totalSpent 기준 · 판매/가챠 풀에는 포함되지 않음)
 const SPEND_TITLES = [
@@ -68,5 +73,5 @@ const SPEND_TITLES = [
   { id: 'spend_title_10m',  at: 10000000, name: '별빛 상점의 살아있는 전설', icon: '🌌', description: '샤샤의 비밀상점에서 누적 10,000,000 G를 사용해, 상점의 살아있는 전설이 된 손님에게 주어지는 칭호입니다.' }
 ];
 SPEND_TITLES.forEach(({ id, name, icon, description }) => {
-  ITEM_MASTER_MAP[id] = { id, name, category: 'title', rarity: 'STAR', icon, boxId: -8, boxName: '누적 사용 금액 업적', isMystery: false, description };
+  ITEM_MASTER_MAP[id] = { id, name, category: 'title', rarity: 'HIDE', icon, boxId: -8, boxName: '누적 사용 금액 업적', isMystery: false, description };
 });

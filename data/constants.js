@@ -10,7 +10,7 @@ const PITY_LIMIT = 50; // 천장: 50회 연속 SSR이 없으면 다음 뽑기는
 const VVIP_TITLE_ID = 'special_title_10m_vvip';
 const REFUND_MILLION_TITLE_ID = 'special_title_refund_million';
 
-const isSp = (r) => r === 'VVIP' || r === 'STAR' || r === 'FARM';
+const isSp = (r) => r === 'VVIP' || r === 'STAR' || r === 'FARM' || r === 'HIDE';
 const RARITY_LABELS = {
   VVIP: {
     badge: 'bg-gradient-to-r from-[#bae6fd] via-[#c7d2fe] to-[#e9d5ff] text-[#3730a3] border border-[#a5b4fc]',
@@ -19,6 +19,11 @@ const RARITY_LABELS = {
   },
   STAR: {
     badge: 'bg-gradient-to-r from-[#fbcfe8] via-[#ead7ff] to-[#cfd8ff] text-[#7e22ce] border border-[#d8b4fe]',
+    sellPrice: 0,
+    weight: 0
+  },
+  HIDE: {
+    badge: 'badge-hide border',
     sellPrice: 0,
     weight: 0
   },
