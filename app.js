@@ -247,8 +247,8 @@
     // 별 상점: 농장에서 모은 ⭐로 사는 상품. 가격(price)과 구매 제한(limit)은 여기서만 고치면 돼요.
     // name/icon/description이 없는 항목(물약)은 이미 있는 아이템을 그대로 판매해요.
     const STAR_SHOP = [
-      { id: 'mys_r_potion_mp', price: 3000 },       // 수확 요정의 비약 (기존 아이템)
-      { id: 'mys_r_potion_hp', price: 5000 },       // 별빛 영양제 (기존 아이템)
+      { id: 'mys_r_potion_mp', price: 300, qty: 10 },       // 수확 요정의 비약 (기존 아이템)
+      { id: 'mys_r_potion_hp', price: 500, qty: 10 },       // 별빛 영양제 (기존 아이템)
       { id: 'ticket_coco_grace', name: '코코의 가호', icon: '🐹', price: 1004, limit: 1,
         description: '애정이 1000% 증가하는 코코의 가호입니다. 1회만 구매할 수 있어요.' },
       { id: 'ticket_shane_blessing_10', name: '셰인의 축복 (레벨업 +10)', icon: '✨', price: 50000, limit: 1,
@@ -1928,7 +1928,7 @@
       closeStarShopDesc();
       const cnt = (state.starShop || {})[id] || 0;
       const sp = isSp(it.rarity);
-      const limitTag = s.limit ? `${s.limit}회 한정${cnt ? ` · ${cnt}/${s.limit}` : ''}` : '';
+      const limitTag = (!s.limit && s.qty > 1) ? `1회 구매 시 x${s.qty}` : s.limit ? `${s.limit}회 한정${cnt ? ` · ${cnt}/${s.limit}` : ''}` : '';
       const d = document.createElement('div');
       d.id = 'star-shop-desc-modal';
       d.className = 'fixed inset-0 z-[110] flex items-center justify-center bg-[#3f4675]/50 backdrop-blur-sm p-4';
@@ -1962,7 +1962,7 @@
         const safeRarity = RARITY_LABELS[it.rarity] ? it.rarity : 'N';
         const rInfo = RARITY_LABELS[safeRarity];
         const sp = isSp(it.rarity);
-        const limitTag = s.limit ? `${s.limit}회 한정${cnt ? ` · ${cnt}/${s.limit}` : ''}` : '';
+        const limitTag = (!s.limit && s.qty > 1) ? `1회 구매 시 x${s.qty}` : s.limit ? `${s.limit}회 한정${cnt ? ` · ${cnt}/${s.limit}` : ''}` : '';
         const btnCls = soldOut
           ? 'bg-white/90 text-[#5a6399] border border-[#cfd8ff] opacity-60 cursor-default'
           : (can ? 'bg-[#fff3e3] text-[#b86414] border border-[#f5c793] cursor-pointer' : 'bg-white/90 text-[#5a6399] border border-[#cfd8ff] opacity-70 cursor-pointer');
@@ -2028,14 +2028,14 @@
       f.stars -= s.price;
       f.lastUpdated = Date.now();
       state.starShop[id] = (state.starShop[id] || 0) + 1;
-      state.inventory[id] = (state.inventory[id] || 0) + 1;
+      state.inventory[id] = (state.inventory[id] || 0) + (s.qty || 1);
       if (!state.everObtained) state.everObtained = {};
       state.everObtained[id] = 1;
       playSfx('upgrade');
       saveState();
       renderAll();
       const hint = it.farmBuff ? '농장 아이템 버튼이나 가방에서 사용해요.' : (id === 'ticket_sss_pet' ? '가방에서 사용해 보세요!' : '가방에서 확인하고 운영진에게 보여주세요.');
-      showToast(`🛍️ [${it.name}] 구매 완료! ${hint}`);
+      showToast(`🛍️ [${it.name}]${s.qty > 1 ? ' x' + s.qty : ''} 구매 완료! ${hint}`);
     }
 
     // SSS 펫 교환권: 펫 테마(종족·외형)를 랜덤으로 정해줘요. [한글 이름, 이미지 프롬프트용 영어]
