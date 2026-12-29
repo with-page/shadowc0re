@@ -103,3 +103,11 @@ ITEM_MASTER_MAP[GIFT_TITLE_ID] = {
     '함께한 시간이 오래도록 빛나기를.'
   ].join('\n')
 };
+
+// 2027 새해 복주머니 전용 칭호
+const NEWYEAR_TITLE_ID = 'newyear_2027_sheep';
+ITEM_MASTER_MAP[NEWYEAR_TITLE_ID] = {
+  id: NEWYEAR_TITLE_ID, name: '붉은 양이 데려온 복', category: 'title',
+  rarity: 'HIDE', icon: '🐑', boxId: -14, boxName: '2027 새해 복주머니', isMystery: false,
+  description: '2027년 새해 복주머니에서만 만날 수 있었던 칭호입니다. 올 한 해 복이 가득하기를.'
+};

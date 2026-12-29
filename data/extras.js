@@ -12,7 +12,7 @@ const TRIPS = [
   { name: '오리진',       cost: 80000,  hours: 12, foods: 4, finds: ['원초의 코어 파편', '고대 톱니바퀴', '태초의 불씨'] },
   { name: '블랙홀로우',   cost: 150000, hours: 16, foods: 5, finds: ['검은 수정', '이름 없는 열쇠', '심연의 눈동자'] }
 ];
-const CONSTELLATIONS = [['씨앗자리', 5000], ['코코자리', 20000], ['찻잔자리', 50000], ['등불자리', 100000], ['장미자리', 300000], ['낙원자리', 1000000]]; // [이름, 전체 비용] · 별 5개로 나눠 밝혀요
+const CONSTELLATIONS = [['씨앗자리', 5000], ['코코자리', 20000], ['찻잔자리', 50000], ['등불자리', 100000], ['장미자리', 300000], ['낙원자리', 1000000], ['나비자리', 1500000], ['고래자리', 2000000], ['열쇠자리', 3000000], ['왕관자리', 4000000], ['하트자리', 5000000]]; // [이름, 전체 비용] · 별 5개로 나눠 밝혀요
 const WISH_COST = 500, WISH_RATE = 0.02, WISH_PITY = 60;
 const FORTUNES = ['오늘은 작은 행운이 따라와요.', '천천히 가도 별은 그 자리에 있어요.', '반가운 소식이 올 것 같아요.', '따뜻한 것을 챙겨 드세요.', '미뤄둔 일이 의외로 쉽게 풀려요.'];
 
@@ -35,6 +35,19 @@ function grantRegionTitles() {
   TRIPS.forEach((t, i) => { if (t.finds.every(n => x.finds.includes(n))) giveTitle(`ex_region_${i}`); });
 }
 
+// 탐험 편지: 펫이 돌아올 때 한 통씩 가져와요 (TRIPS와 같은 순서, 지역마다 2통)
+const TRIP_LETTERS = [
+  ['들판의 흰 꽃 사이에서 낮잠을 잤어요. 꿈에도 당신이 나왔어요.', '무지개 끝까지 가 보려다 그냥 돌아왔어요. 여기가 더 좋아서요.'],
+  ['은빛 나무 아래는 아주 조용해요. 당신 목소리가 조금 그리웠어요.', '물에 비친 달을 건지려다 발만 젖었어요. 비밀이에요.'],
+  ['별이 너무 많아서 세다가 잊어버렸어요. 제일 밝은 별에는 당신 이름을 붙였어요.', '고리가 있는 행성을 봤어요. 다음에는 같이 보고 싶어요.'],
+  ['파도가 발자국을 지워도 돌아가는 길은 기억하고 있어요.', '초승달이 배처럼 떠 있었어요. 당신 몫의 자리도 남겨 뒀어요.'],
+  ['작은 정령이 길을 알려 줬어요. 답례로 간식 반쪽을 줬어요.', '빛나는 버섯을 가져가려다 참았어요. 숲에 있을 때가 더 예뻐요.'],
+  ['눈이 많이 와요. 따뜻하게 입고 있죠? 저는 털이 있어서 괜찮아요.', '얼음에 비친 제 얼굴이 의젓해 보였어요. 탐험가 다 됐나 봐요.'],
+  ['불 꺼진 도시에도 달은 떠요. 그래서 무섭지 않았어요.', '낡은 사진 속 사람들이 웃고 있었어요. 우리도 많이 웃어요.'],
+  ['붉은 촛불이 켜진 곳을 지났어요. 당신 생각을 하며 씩씩하게 걸었어요.', '모든 것이 시작된 곳이래요. 우리가 처음 만난 날이 떠올랐어요.'],
+  ['아주 깊고 어두운 곳이에요. 그래도 돌아갈 곳이 있어서 괜찮아요.', '소용돌이 가운데에 작은 별 하나가 있었어요. 꼭 당신 같았어요.']
+];
+
 function sanitizeExtra(x) {
   x = x || {};
   const n = v => Math.max(0, Math.floor(Number(v)) || 0);
@@ -43,7 +56,8 @@ function sanitizeExtra(x) {
   return {
     codex: (Array.isArray(x.codex) ? x.codex : []).filter(id => ITEM_MASTER_MAP[id]),
     day: s(x.day), snack: s(x.snack), snackDone: !!x.snackDone, order: s(x.order), qty: n(x.qty), orderDone: !!x.orderDone, wishDay: s(x.wishDay),
-    wishes: n(x.wishes), fortune: s(x.fortune), trips: n(x.trips), deep: n(x.deep), sky: [0,1,2,3,4,5].map(i => Math.min(5, n(x.sky && x.sky[i]))),
+    wishes: n(x.wishes), fortune: s(x.fortune), trips: n(x.trips), deep: n(x.deep), sky: CONSTELLATIONS.map((_, i) => Math.min(5, n(x.sky && x.sky[i]))),
+    letters: [...new Set(Array.isArray(x.letters) ? x.letters : [])].filter(k => { const [t, i] = String(k).split('-'); return !!(TRIP_LETTERS[t] && TRIP_LETTERS[t][i]); }),
     finds: (Array.isArray(x.finds) ? x.finds : []).map(s).slice(0, 60),
     trip: t && TRIPS[t.tier] ? { tier: t.tier, end: n(t.end) } : null
   };
@@ -110,12 +124,18 @@ function adventureAction(type, arg) {
     }
     const find = pickOne(t.finds);
     if (!x.finds.includes(find)) x.finds.push(find);
+    // 아직 안 받은 편지를 먼저 가져와요
+    const tier = x.trip.tier, keys = TRIP_LETTERS[tier].map((_, i) => `${tier}-${i}`);
+    x.letters = x.letters || [];
+    const fresh = keys.filter(k => !x.letters.includes(k)), key = pickOne(fresh.length ? fresh : keys);
+    if (fresh.length) x.letters.push(key);
+    const letter = TRIP_LETTERS[tier][key.split('-')[1]];
     x.trips++; if (x.trip.tier === 2) x.deep++;
     if (x.trips >= 10) giveTitle('ex_trip');
     if (x.deep >= 10) giveTitle('ex_deep');
     x.trip = null;
     grantRegionTitles();
-    openAppDialog({ icon: '🎒', title: '탐험에서 돌아왔어요!', message: `${got.join(', ')}\n기념품: ${find}` });
+    openAppDialog({ icon: '🎒', title: '탐험에서 돌아왔어요!', message: `${got.join(', ')}\n기념품: ${find}\n\n💌 ${letter}` });
   } else if (type === 'light') {
     const lit = x.sky[arg];
     if (lit >= 5 || !spendStars(CONSTELLATIONS[arg][1] / 5)) return;
@@ -153,13 +173,15 @@ let advTab = 'trip', advSky = null;
 // 별자리 모양 (별 5개의 좌표). 잇는 순서 = 배열 순서
 const SKY_SHAPES = [
   [[50,85],[50,55],[28,35],[50,18],[72,35]], [[18,28],[32,62],[50,75],[68,62],[82,28]], [[22,35],[30,72],[62,72],[70,35],[88,52]],
-  [[50,12],[28,40],[36,78],[64,78],[72,40]], [[50,48],[24,30],[50,14],[76,30],[58,86]], [[12,70],[30,28],[50,58],[70,28],[88,70]]
+  [[50,12],[28,40],[36,78],[64,78],[72,40]], [[50,48],[24,30],[50,14],[76,30],[58,86]], [[12,70],[30,28],[50,58],[70,28],[88,70]],
+  [[20,22],[32,76],[50,48],[80,22],[68,76]], [[10,52],[34,34],[64,46],[80,66],[90,30]], [[20,20],[40,36],[56,54],[74,74],[86,60]],
+  [[18,74],[16,28],[50,52],[84,28],[82,74]], [[50,84],[84,42],[68,20],[50,38],[24,26]]
 ];
 function skySvg(i, lit) {
-  const p = SKY_SHAPES[i], all = p.join(' ');
+  const p = SKY_SHAPES[i], line = i === 10 ? [...p, p[0]] : p, all = line.join(' '); // 하트자리는 선을 닫아요
   const spark = (x, y, r) => `M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}z`;
   const dust = Array.from({ length: 16 }, (_, k) => `<path class="adv-star" d="${spark((k * 37 + i * 13) % 96 + 2, (k * 53 + i * 29) % 96 + 2, k % 4 ? 1.2 : 2.4)}" fill="#cfd6ff" opacity=".55"/>`).join('');
-  return `<svg viewBox="0 0 100 100" aria-hidden="true">${dust}<polyline points="${all}" fill="none" stroke="#8f96d6" stroke-width=".5" stroke-dasharray="1.5 2.5"/>${lit > 1 ? `<polyline points="${p.slice(0, lit).join(' ')}" fill="none" stroke="#ffe9a8" stroke-width=".9" stroke-linecap="round"/>` : ''}${p.map(([x, y], k) => k < lit
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${dust}<polyline points="${all}" fill="none" stroke="#8f96d6" stroke-width=".5" stroke-dasharray="1.5 2.5"/>${lit > 1 ? `<polyline points="${(lit >= 5 ? line : p.slice(0, lit)).join(' ')}" fill="none" stroke="#ffe9a8" stroke-width=".9" stroke-linecap="round"/>` : ''}${p.map(([x, y], k) => k < lit
     ? `<circle cx="${x}" cy="${y}" r="9" fill="#ffd76a" opacity=".13"/><path class="adv-star" d="${spark(x, y, 11)}" fill="#ffd76a"/><path d="${spark(x, y, 5.5)}" fill="#fffbe8" transform="rotate(45 ${x} ${y})"/><circle cx="${x}" cy="${y}" r="1.8" fill="#fff"/>`
     : `<path d="${spark(x, y, 6)}" fill="#2a2f6b" stroke="#aab2ee" stroke-width=".7"/>`).join('')}</svg>`;
 }
@@ -189,6 +211,35 @@ function tripScene(i) {
   const bits = Array.from({ length: 9 }, (_, k) => `<i style="left:${(k * 41 + 7) % 100}%;top:${(k * 29) % 60}%;animation-delay:-${k * 0.7}s"></i>`).join('');
   return `<svg viewBox="0 0 360 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${art}</svg><img src="images/adventure/${TRIP_IMAGES[i]}.jpg" alt="" onerror="this.remove()"><div class="adv-fx fx${i}" aria-hidden="true">${bits}</div>`;
 }
+// 완성한 별자리를 맨 위 헤더에 둥둥 띄워요. 자리는 들어올 때마다 새로 섞여요
+// 제목 위 6칸 + 아래 5칸으로 나눠서, 서로 겹치거나 제목을 가리지 않게 해요
+const HEADER_SKY_SPOTS = [...Array(11).keys()].map(k => k < 6 ? { col: k, cols: 6, top: true } : { col: k - 6, cols: 5, top: false })
+  .sort(() => Math.random() - 0.5)
+  .map(p => ({
+    x: (p.col + 0.3 + Math.random() * 0.4) / p.cols * 100,
+    y: (p.top ? 'top' : 'bottom') + `:${Math.floor(Math.random() * 12)}px`,
+    size: 30 + Math.floor(Math.random() * 12), time: (4 + Math.random() * 3).toFixed(1), delay: (Math.random() * 6).toFixed(1)
+  }));
+function headerSkySvg(i) {
+  const p = SKY_SHAPES[i], line = i === 10 ? [...p, p[0]] : p;
+  const spark = (x, y, r) => `M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}z`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><polyline points="${line.join(' ')}" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".65"/>${p.map(([x, y]) => `<path d="${spark(x, y, 11)}" fill="currentColor"/>`).join('')}</svg>`;
+}
+function renderHeaderSky() {
+  const box = document.getElementById('header-sky');
+  if (!box) return;
+  const sky = (state.extra && state.extra.sky) || [];
+  const done = CONSTELLATIONS.map((c, i) => i).filter(i => sky[i] >= 5);
+  box.classList.toggle('hidden', !done.length);
+  const key = done.join();
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  box.innerHTML = done.map(i => {
+    const s = HEADER_SKY_SPOTS[i];
+    return `<button type="button" title="${CONSTELLATIONS[i][0]}" aria-label="${CONSTELLATIONS[i][0]} 보기" onclick="openHeaderSky()" style="left:${s.x}%;${s.y};width:${s.size}px;height:${s.size}px;animation-duration:${s.time}s;animation-delay:-${s.delay}s">${headerSkySvg(i)}</button>`;
+  }).join('');
+}
+function openHeaderSky() { advTab = 'sky'; openAdventure(); advSky = null; renderAdventure(); }
 function setAdv(tab, sky = null) { advTab = tab; advSky = sky; playSfx('click'); renderAdventure(); }
 
 function renderAdventure() {
@@ -215,7 +266,9 @@ function renderAdventure() {
     const all = foodIds(), makers = {};
     all.forEach(id => (makers[ITEM_MASTER_MAP[id].maker] = makers[ITEM_MASTER_MAP[id].maker] || []).push(id));
     const got = all.filter(id => x.codex.includes(id)).length;
-    body = `<div class="adv-card"><b>📖 ${got} / ${all.length}</b><div class="adv-bar"><i style="width:${all.length ? got / all.length * 100 : 0}%"></i></div></div>` +
+    const mail = x.letters || [];
+    body = `<div class="adv-card"><b>💌 탐험 편지 ${mail.length} / ${TRIP_LETTERS.length * 2}</b>${mail.length ? TRIPS.map((t, i) => TRIP_LETTERS[i].map((text, k) => mail.includes(`${i}-${k}`) ? `<p class="adv-letter"><small>${t.name}에서</small>${text}</p>` : '').join('')).join('') : '<p class="adv-letter">탐험을 다녀오면 펫이 편지를 가져와요.</p>'}</div>` +
+      `<div class="adv-card"><b>📖 ${got} / ${all.length}</b><div class="adv-bar"><i style="width:${all.length ? got / all.length * 100 : 0}%"></i></div></div>` +
       Object.entries(makers).map(([mk, ids]) => `<div class="adv-card"><b>👩‍🍳 ${esc(mk)}</b><div class="adv-slots">${ids.map(id => x.codex.includes(id) ? `<span>${icon(id)} ${name(id)}</span>` : '<span class="off">❔</span>').join('')}</div></div>`).join('');
   }
   let pop = '';

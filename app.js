@@ -313,6 +313,8 @@
         equipped: { outfit: null, wingtail: null, title: null },
         history: [],
         usedCoupons: [],
+        mailClaimed: [],
+        luckyBag: { last: '', count: 0 },
         selectedBoxId: 0,
         farm: createDefaultFarmState(),
         bgmEnabled: false,
@@ -443,6 +445,8 @@
         return { itemId: it.id, name: up + it.name, rarity: RARITY_LABELS[h.rarity] ? h.rarity : it.rarity, icon: it.icon || '✦', boxName: String(h.boxName || '').slice(0, 40), time: String(h.time || '').slice(0, 10) };
       }).filter(Boolean);
       o.usedCoupons = (Array.isArray(p.usedCoupons) ? p.usedCoupons : []).slice(0, 200).map(s => String(s).slice(0, 80));
+      o.mailClaimed = (Array.isArray(p.mailClaimed) ? p.mailClaimed : []).slice(-300).map(s => String(s).slice(0, 60));
+      o.luckyBag = { last: String((p.luckyBag && p.luckyBag.last) || '').slice(0, 10), count: n(p.luckyBag && p.luckyBag.count, 7) };
       o.pity = {};
       [0, 1, 2, 3].forEach(i => o.pity[i] = n(p.pity && p.pity[i], PITY_LIMIT));
       ['refundMillionTitleAwarded','collectorTitleAwarded','secretKeyFound','secretTitleAwarded','welcomeGiftClaimed'].forEach(k => o[k] = !!p[k]);
@@ -1158,6 +1162,7 @@
         const okBtn = document.createElement('button'); okBtn.type = 'button';
         okBtn.className = 'pill-btn py-2.5 px-4 bg-gradient-to-r from-[#8cc8ff] to-[#b5b8ff] text-white font-bold text-xs'; okBtn.textContent = okText;
         row.append(cancelBtn, okBtn); card.appendChild(row);
+        if (!cancelText) { cancelBtn.remove(); row.className = 'grid grid-cols-1'; }
         let altBtn = null; // 선택지가 하나 더 필요할 때 (누르면 'alt' 반환)
         if (altText) {
           altBtn = document.createElement('button'); altBtn.type = 'button';
@@ -1490,7 +1495,7 @@
     function useFarmPotion(id) {
       const item = ITEM_MASTER_MAP[id];
       if (!item) return;
-      if ((state.inventory[id] || 0) <= 0) { showToast(`가방에 ${item.name}이(가) 없어요. 미스터리 상자에서 얻을 수 있어요!`); return; }
+      if ((state.inventory[id] || 0) <= 0) { showToast(`가방에 ${item.name}이(가) 없어요. ${item.farmBuff === 'star' ? '별 상점에서 살 수 있어요!' : '미스터리 상자에서 얻을 수 있어요!'}`); return; }
       if (!canDrinkFarmPotion(item.farmBuff)) return;
       state.inventory[id] -= 1;
       if (state.inventory[id] <= 0) delete state.inventory[id];
@@ -1801,7 +1806,7 @@
       put('farm-level-label', `Lv. ${farmLevel}`);
       put('farm-name-label', f.farmName || '별무리 농장');
       applyFarmTitle();
-      [['boost', 'mys_r_potion_hp'], ['auto', 'mys_r_potion_mp']].forEach(([k, id]) => {
+      [['boost', 'mys_r_potion_hp'], ['auto', 'mys_r_potion_mp'], ['star', 'shop_star_potion']].forEach(([k, id]) => {
         const q = state.inventory[id] || 0;
         put(`farm-potion-${k}-qty`, q);
         document.getElementById(`farm-potion-${k}`)?.classList.toggle('opacity-40', q === 0);
@@ -2257,6 +2262,127 @@
           { transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y + 90}px)) scale(.9)`, opacity: 0 }
         ], { duration: 1300 + Math.random() * 700, easing: 'cubic-bezier(.15,.7,.4,1)', fill: 'forwards' }).onfinish = () => el.remove();
       }
+    }
+
+    // ── 📮 선물 편지함 (보낼 편지는 data/mail.js) ──
+    function waitingMails() {
+      const today = localDateStr(), got = state.mailClaimed || [];
+      return MAILS.filter(m => !got.includes(m.id) && (!m.from || today >= m.from) && (!m.until || today <= m.until));
+    }
+    function renderMailCount() {
+      const el = document.getElementById('mail-count');
+      if (!el) return;
+      const n = waitingMails().length;
+      el.textContent = n;
+      el.classList.toggle('hidden', !n);
+    }
+    const mailRewardText = m => [
+      m.stars ? `⭐ ${m.stars.toLocaleString()}` : '',
+      m.gold ? `${m.gold.toLocaleString()} G` : '',
+      ...Object.entries(m.items || {}).filter(([id]) => ITEM_MASTER_MAP[id]).map(([id, q]) => `${ITEM_MASTER_MAP[id].icon || '🎁'} ${ITEM_MASTER_MAP[id].name} × ${q}`)
+    ].filter(Boolean).join(' · ');
+    function claimMail(id) {
+      const m = waitingMails().find(x => x.id === id);
+      if (!m) return;
+      (state.mailClaimed = state.mailClaimed || []).push(m.id);
+      if (m.stars) { const f = ensureFarmState(); f.stars += m.stars; }
+      Object.entries(m.items || {}).forEach(([itemId, q]) => {
+        if (!ITEM_MASTER_MAP[itemId]) return;
+        state.inventory[itemId] = Math.min(9999, (state.inventory[itemId] || 0) + q);
+        (state.everObtained = state.everObtained || {})[itemId] = 1;
+      });
+      if (m.gold) chargeGold(m.gold, m.title, true);
+      playSfx('coin');
+      showToast(`🎁 선물을 받았어요! ${mailRewardText(m)}`);
+      saveState();
+      renderAll();
+      openMailbox();
+    }
+    function openMailbox() {
+      document.getElementById('mailbox-modal')?.remove();
+      const el = (tag, cls, text) => { const n = document.createElement(tag); n.className = cls; if (text) n.textContent = text; return n; };
+      const ov = el('div', 'fixed inset-0 z-[90] flex items-center justify-center bg-[#3f4675]/55 backdrop-blur-sm p-4');
+      ov.id = 'mailbox-modal';
+      ov.setAttribute('role', 'dialog');
+      ov.onclick = e => { if (e.target === ov) ov.remove(); };
+      const card = el('div', 'pastel-card w-full max-w-sm p-5 max-h-[80vh] overflow-y-auto');
+      card.append(el('h3', 'text-base font-bold text-center text-[#44476a] mb-3', '📮 선물 편지함'));
+      const mails = waitingMails();
+      if (!mails.length) card.append(el('p', 'text-xs text-center text-[#7a7fa3] py-6', '지금은 도착한 편지가 없어요.'));
+      mails.forEach(m => {
+        const box = el('div', 'pastel-subcard p-3 mb-2.5');
+        box.append(el('div', 'text-sm font-bold text-[#52658d]', `💌 ${m.title}`), el('p', 'kr-wrap text-xs text-[#7a7fa3] mt-1', m.message),
+          el('p', 'text-xs font-bold text-[#a9792a] mt-2', mailRewardText(m)));
+        if (m.until) box.append(el('p', 'text-[10px] text-[#8c98b4] mt-1', `${m.until}까지`));
+        const b = el('button', 'pill-btn w-full mt-2 py-2 bg-gradient-to-r from-[#8cc8ff] to-[#b5b8ff] text-white text-xs font-bold', '받기');
+        b.type = 'button';
+        b.onclick = () => claimMail(m.id);
+        box.append(b);
+        card.append(box);
+      });
+      const close = el('button', 'pill-btn w-full mt-1 py-2 bg-[#f2f4ff] text-[#646c9c] text-xs font-bold', '닫기');
+      close.type = 'button';
+      close.onclick = () => ov.remove();
+      card.append(close);
+      ov.append(card);
+      document.body.appendChild(ov);
+    }
+
+    // ── 🧧 2027 새해 복주머니 (1/1 ~ 1/7, 하루 한 번) ──
+    const LUCKY_FROM = '2027-01-01', LUCKY_UNTIL = '2027-01-07';
+    const LUCKY_TITLE_RATE = 0.1, LUCKY_TITLE_PITY = 5; // 칭호 확률 10%, 5번째에는 반드시
+    // [확률(합 100), 보상]
+    const LUCKY_REWARDS = [
+      [20, { stars: 1000 }], [15, { stars: 2027 }], [5, { stars: 20270 }], [15, { gold: 20270 }],
+      [10, { item: 'mys_r_potion_hp' }], [10, { item: 'mys_r_potion_mp' }], [10, { item: 'shop_star_potion' }], [15, { food: true }]
+    ];
+    const isLuckyPeriod = () => { const d = localDateStr(); return d >= LUCKY_FROM && d <= LUCKY_UNTIL; };
+    function renderLuckyBag() {
+      const el = document.getElementById('lucky-bag');
+      if (!el) return;
+      el.classList.toggle('hidden', !isLuckyPeriod());
+      const done = state.luckyBag && state.luckyBag.last === localDateStr();
+      el.textContent = done ? '🧧 오늘의 복을 받았어요 · 내일 또 만나요' : '🧧 2027 새해 복주머니 열기 (1월 7일까지)';
+      el.classList.toggle('opacity-60', !!done);
+    }
+    function openLuckyBag() {
+      const today = localDateStr(), bag = state.luckyBag || { last: '', count: 0 };
+      if (!isLuckyPeriod()) { renderLuckyBag(); return; }
+      // 날짜를 뒤로 돌려 다시 여는 것도 막아요
+      if (bag.last >= today) { showToast('오늘의 복주머니는 이미 열었어요. 내일 또 만나요!'); return; }
+      state.luckyBag = { last: today, count: bag.count + 1 };
+
+      let roll = Math.random() * 100;
+      const reward = (LUCKY_REWARDS.find(([w]) => (roll -= w) < 0) || LUCKY_REWARDS[0])[1];
+      const give = id => {
+        state.inventory[id] = Math.min(9999, (state.inventory[id] || 0) + 1);
+        (state.everObtained = state.everObtained || {})[id] = 1;
+        return `${ITEM_MASTER_MAP[id].icon || '🍽️'} ${ITEM_MASTER_MAP[id].name}`;
+      };
+      let text;
+      if (reward.stars) { ensureFarmState().stars += reward.stars; text = `⭐ 별 ${reward.stars.toLocaleString()}`; }
+      else if (reward.item) text = give(reward.item);
+      else if (reward.food) text = give(pickOne(foodIds()));
+      else text = `💰 ${reward.gold.toLocaleString()} G`;
+
+      const newTitle = !state.inventory[NEWYEAR_TITLE_ID] && (state.luckyBag.count >= LUCKY_TITLE_PITY || Math.random() < LUCKY_TITLE_RATE);
+      if (newTitle) {
+        state.inventory[NEWYEAR_TITLE_ID] = 1;
+        if (state.seenTitles) state.seenTitles.push(NEWYEAR_TITLE_ID);
+        text += `\n\n🐑 한정 칭호 [${ITEM_MASTER_MAP[NEWYEAR_TITLE_ID].name}]도 나왔어요!`;
+      }
+      if (reward.gold) chargeGold(reward.gold, '새해 복주머니', true);
+      playSfx(newTitle ? 'gift' : 'coin');
+      saveState();
+      renderAll();
+      openAppDialog({ icon: '🧧', title: '새해 복 많이 받으세요!', message: text });
+    }
+    setInterval(renderLuckyBag, 60000); // 자정을 넘기면 버튼이 새로 바뀌어요
+
+    // 🏠 미니룸: 준비 중 안내 (완성되면 이 함수를 바꾸면 돼요)
+    function openMiniroom() {
+      playSfx('click');
+      openAppDialog({ icon: '🚧', title: '공사중입니다', message: '미니룸을 꾸미고 있어요. 조금만 기다려 주세요!', cancelText: '' });
     }
 
     async function redeemSecretCoupon() {
@@ -4226,6 +4352,9 @@
       setTimeout(() => { try { checkStarTitles(); checkNewTitles(); } catch (e) { console.error(e); } }, 0);
       checkCollectionAchievements();
       syncLoveTheme();
+      renderHeaderSky();
+      renderMailCount();
+      renderLuckyBag();
       const secretStar = document.getElementById('hidden-corner-star');
       if (secretStar && state.secretTitleAwarded) { secretStar.style.display = 'none'; } else if (secretStar && state.secretKeyFound) { secretStar.style.display = ''; secretStar.setAttribute('data-key', '1'); secretStar.textContent = '🗝️'; secretStar.title = '나타난 열쇠'; secretStar.style.opacity = '1'; } else if (secretStar) { secretStar.style.display = ''; }
       renderHeaderAndReceipt();

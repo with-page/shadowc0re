@@ -955,7 +955,7 @@
       animation: screenFlashAnim 0.65s ease-out forwards;
     }
 
-    /* 모바일 상단 빠른 이동 바 */
+    /* 스크롤하면 나타나는 상단 빠른 이동 바 (모바일·PC 공통) */
     .mobile-top-nav { padding-top: .5rem; padding-bottom: .5rem; top: max(8px, env(safe-area-inset-top)) !important; }
     .mobile-top-nav.nav-away { display: none !important; }
   /* 별무리 농장 모바일 전용 레이아웃 */
@@ -1282,3 +1282,21 @@ html.dark .badge-hide { background: linear-gradient(90deg, #17403d, #1d5551, #17
 .my-heart.h0 { background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ffc4dc%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23ff6fa5%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20fill%3D%27url%28%23g%29%27%20d%3D%27M16%2029C9%2024%202%2018%202%2011C2%206%205.5%203%209.5%203C12.500%203%2015%204.8%2016%207.500C17%204.800%2019.500%203%2022.500%203C26.500%203%2030%206%2030%2011C30%2018%2023%2024%2016%2029Z%27/%3E%3Cellipse%20cx%3D%279%27%20cy%3D%279.500%27%20rx%3D%273.800%27%20ry%3D%272.400%27%20transform%3D%27rotate%28-35%209%209.500%29%27%20fill%3D%27white%27%20opacity%3D%27.75%27/%3E%3C/svg%3E"); }
 .my-heart.h1 { background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ffdbe8%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23ff9fc3%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20fill%3D%27url%28%23g%29%27%20d%3D%27M16%2029C9%2024%202%2018%202%2011C2%206%205.5%203%209.5%203C12.500%203%2015%204.8%2016%207.500C17%204.800%2019.500%203%2022.500%203C26.500%203%2030%206%2030%2011C30%2018%2023%2024%2016%2029Z%27/%3E%3Cellipse%20cx%3D%279%27%20cy%3D%279.500%27%20rx%3D%273.800%27%20ry%3D%272.400%27%20transform%3D%27rotate%28-35%209%209.500%29%27%20fill%3D%27white%27%20opacity%3D%27.75%27/%3E%3C/svg%3E"); }
 .my-heart.h2 { background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ff9aba%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23e8487f%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20fill%3D%27url%28%23g%29%27%20d%3D%27M16%2029C9%2024%202%2018%202%2011C2%206%205.5%203%209.5%203C12.500%203%2015%204.8%2016%207.500C17%204.800%2019.500%203%2022.500%203C26.500%203%2030%206%2030%2011C30%2018%2023%2024%2016%2029Z%27/%3E%3Cellipse%20cx%3D%279%27%20cy%3D%279.500%27%20rx%3D%273.800%27%20ry%3D%272.400%27%20transform%3D%27rotate%28-35%209%209.500%29%27%20fill%3D%27white%27%20opacity%3D%27.75%27/%3E%3C/svg%3E"); }
+
+/* 헤더에 띄우는 완성 별자리: 배경 없이 둥둥. 라이트는 연보라, 다크는 금빛 */
+.header-sky { position:absolute; inset:0; pointer-events:none; color:#b39ddf; }
+.header-sky button { position:absolute; transform:translateX(-50%); pointer-events:auto; cursor:pointer; padding:0; border:0; background:none; color:inherit; animation:header-sky-float 5s ease-in-out infinite; }
+.header-sky svg { width:100%; height:100%; filter:drop-shadow(0 0 3px #cdb8f5); }
+html.dark .header-sky { color:#ffe3a0; }
+html.dark .header-sky svg { filter:drop-shadow(0 0 3px #ffd76a99); }
+.header-brand { position:relative; }
+.header-brand:has(.header-sky:not(.hidden)) { padding:54px 0; }
+@keyframes header-sky-float { 0%, 100% { translate:0 0; rotate:-5deg; } 50% { translate:3px -7px; rotate:5deg; } }
+@media (prefers-reduced-motion: reduce) { .header-sky button { animation:none; } }
+.adv-letter { margin-top:10px; line-height:1.6; font-size:13px; }
+.adv-letter small { display:block; color:#ffe9a8; }
+
+/* 다크모드: 미니룸 버튼과 별무리 증폭 물약 버튼 */
+html.dark .bg-\[\#f3edff\] { background-color: #221f2e; }
+html.dark .border-\[\#d3c2f3\] { border-color: #443a5e; }
+html.dark .text-\[\#7656b5\] { color: #cdbfe6; }
