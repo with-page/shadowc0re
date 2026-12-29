@@ -5,7 +5,15 @@
   let bootAt = 0;
   let isNew = true;
   try { const s = JSON.parse(localStorage.getItem(STORAGE_KEY)); bootAt = s.savedAt || 0; isNew = !s.hasSetNickname; } catch (e) {}
-  const db = (SUPABASE_URL && SUPABASE_KEY && window.supabase) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+  // '로그인 정보 기억하기'를 끄면 창을 닫을 때 로그인도 끝나요.
+  function keep() {
+    return {
+      getItem: k => sessionStorage.getItem(k) || localStorage.getItem(k),
+      setItem: (k, v) => { const off = localStorage.getItem('shasha_remember') === '0'; (off ? sessionStorage : localStorage).setItem(k, v); (off ? localStorage : sessionStorage).removeItem(k); },
+      removeItem: k => { localStorage.removeItem(k); sessionStorage.removeItem(k); }
+    };
+  }
+  const db = (SUPABASE_URL && SUPABASE_KEY && window.supabase) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storage: keep() } }) : null;
   let user = null, ready = false, busy = false, unsynced = false;
 
   const meta = () => { try { return JSON.parse(localStorage.getItem(META)) || {}; } catch (e) { return {}; } };
@@ -70,6 +78,8 @@
   function view(name) {
     document.getElementById('cloud-login').hidden = name !== 'login';
     document.getElementById('cloud-signup').hidden = name !== 'signup';
+    document.getElementById('cloud-to-signup').hidden = !!user || name !== 'login';
+    document.getElementById('cloud-to-login').hidden = !!user || name !== 'signup';
     status('');
   }
   function openPanel(title, closeText) {
@@ -78,7 +88,8 @@
     d.querySelector('#cloud-out').hidden = !!user;
     d.querySelector('#cloud-in').hidden = !user;
     d.querySelector('#cloud-who').textContent = user ? user.email : '';
-    d.querySelector('#cloud-title').textContent = title || '로그인하면 다른 기기에서도 이어 할 수 있어요';
+    d.querySelector('#cloud-title').textContent = title || '로그인하고 모험을 이어가 보자.';
+    d.querySelector('#cloud-hello').textContent = isNew ? '어서와요 용사님!' : '어서와 용사님! 나 보러온구야ㅡ?';
     view('login');
     d.querySelector('[data-a="close"]').textContent = closeText || '닫기';
     if (!d.open) d.showModal();
@@ -88,6 +99,7 @@
     const email = val('cloud-email').trim(), password = val('cloud-pw');
     if (!email || !password) return status('이메일과 비밀번호를 입력해주세요.');
     status('확인 중…');
+    localStorage.setItem('shasha_remember', document.getElementById('cloud-remember').checked ? '1' : '0');
     const { error } = await db.auth.signInWithPassword({ email, password });
     status(error ? '로그인 실패: 이메일과 비밀번호를 확인해주세요.' : '저장 데이터를 확인하는 중…');
   }
@@ -108,38 +120,56 @@
   window.addEventListener('DOMContentLoaded', () => {
     document.body.insertAdjacentHTML('beforeend', `
 <style>
-#cloud-dialog{margin:auto;width:min(28rem,calc(100vw - 32px));max-height:calc(100% - 24px);padding:0 0 12px;border:0;background:transparent;overflow-y:auto}
-#cloud-dialog::backdrop{background:rgba(63,70,117,.45);backdrop-filter:blur(4px)}
-#cloud-dialog [hidden]{display:none}
-#cloud-status{font-size:12px;margin-top:10px;color:#b2578a}
+#cloud-dialog{--page:linear-gradient(160deg,#eef5ff,#f7f0ff 55%,#fff0f8);--card:#fff;--edge:#cfd8ff;--line:#b8c8ff;--input:#fff;--ink:#44476a;--mute:#7a7fa3;--hint:#b2b8db;--pink:#c4558f;--note:#f3edff;--logo:linear-gradient(135deg,#e2f2ff,#f4eaff,#ffe6f5);--btn:linear-gradient(90deg,#8cc8ff,#b8b5ff,#f4a7d6);--drop:#9ba8e8;--shade:rgba(169,184,245,.35);width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:32px 16px;border:0;overflow-y:auto;color:var(--ink);background:var(--page);text-align:center}
+#cloud-dialog [hidden]{display:none!important}
+#cloud-dialog *{box-sizing:border-box;margin:0;padding:0}
+#cloud-dialog .wrap{max-width:430px;margin:0 auto}
+#cloud-dialog .logo{width:66px;height:66px;margin:0 auto 18px;display:grid;place-items:center;font-size:32px;border-radius:50%;background:var(--logo);border:3px solid var(--line);box-shadow:0 6px 18px var(--shade)}
+#cloud-dialog h1{font-size:24px;font-weight:900;letter-spacing:.2em}
+#cloud-dialog .tag{margin:6px 0 22px;font-size:10px;letter-spacing:.22em;color:var(--mute)}
+#cloud-dialog .card{padding:30px;border-radius:24px;border:3px solid var(--edge);background:var(--card);text-align:left;box-shadow:0 8px 0 var(--shade),0 14px 28px var(--shade);position:relative}
+#cloud-dialog .card::before,#cloud-dialog .card::after{content:"✦";position:absolute;top:12px;left:16px;color:#a9b8f5}
+#cloud-dialog .card::after{left:auto;right:16px;color:#eab4d8}
+#cloud-dialog h2{word-break:keep-all;font-size:21px;font-weight:800}
+#cloud-title{margin:8px 0 22px!important;font-size:12px;color:var(--mute)}
+#cloud-dialog label{display:block;margin-bottom:8px;font-size:11px;font-weight:700}
+#cloud-dialog .field{position:relative;margin-bottom:16px}
+#cloud-dialog .field input{width:100%;height:48px;padding:0 56px 0 14px;border-radius:999px;border:2px solid var(--line);background:var(--input);color:var(--ink);font-size:16px}
+#cloud-dialog .field input::placeholder{color:var(--hint);font-size:13px}
+#cloud-dialog button{font:inherit;cursor:pointer;background:none;border:0;color:inherit}
+#cloud-dialog :focus-visible{outline:2px solid #a99be8;outline-offset:2px}
+#cloud-dialog .eye{position:absolute;right:14px;bottom:15px;font-size:11px;color:var(--mute)}
+#cloud-dialog .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;font-size:11px}
+#cloud-dialog .row label{display:flex;align-items:center;gap:6px;margin:0;color:var(--mute)}
+#cloud-dialog .pink{color:var(--pink);font-weight:700;font-size:11px}
+#cloud-dialog .main{width:100%;height:50px;border-radius:999px;background:var(--btn);color:#fff;box-shadow:0 5px 0 var(--drop);font-weight:800;font-size:14px}
+#cloud-status{margin-top:14px!important;padding:11px 13px!important;border-radius:10px;background:var(--note);font-size:11px}
 #cloud-status:empty{display:none}
+#cloud-dialog .foot{margin-top:22px;text-align:center;font-size:11px;color:var(--mute)}
+#cloud-dialog .close{margin-top:18px;font-size:12px;text-decoration:underline;color:var(--mute)}
+html.dark #cloud-dialog{--page:#111322;--card:#161827;--edge:#343c6b;--line:#343c6b;--input:#23274a;--ink:#dfe2f5;--mute:#a3a8cc;--hint:#777ea8;--pink:#eab4d8;--note:#221f2e;--logo:#221f2e;--btn:linear-gradient(90deg,#223344,#25213f,#3d2535);--drop:#343c6b;--shade:rgba(0,0,0,.35)}
 </style>
-<dialog id="cloud-dialog"><div class="pastel-card p-6 sm:p-8 text-center overflow-hidden">
-<span class="absolute top-3.5 left-4 text-sm text-[#a9b8f5]">✦</span><span class="absolute top-3.5 right-4 text-sm text-[#eab4d8]">✦</span><span class="absolute bottom-3.5 left-4 text-sm text-[#eab4d8]">✦</span><span class="absolute bottom-3.5 right-4 text-sm text-[#a9b8f5]">✦</span>
-<div class="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-gradient-to-r from-[#eef5ff] via-[#f7f0ff] to-[#fff0f8] border-2 border-[#c7d4ff] text-xs font-bold text-[#6876c9] shadow-sm mb-4">✦ SHADOWCORE STAR FARM ✦</div>
-<div class="w-20 h-20 mx-auto mb-3 rounded-full bg-gradient-to-br from-[#e2f2ff] via-[#f4eaff] to-[#ffe6f5] border-[3px] border-[#b8c8ff] shadow-[0_6px_18px_rgba(169,184,245,0.45)] flex items-center justify-center text-4xl box-float" aria-hidden="true">🌟</div>
-<div class="mb-2"><div class="text-sm sm:text-base font-bold text-[#7c89d6] tracking-wide mb-0.5">[섀도우코어]</div>
-<h1 class="text-2xl sm:text-3xl font-bold text-[#44476a]" style="text-shadow:0 2px 0 #dce3ff,0 4px 10px rgba(169,184,245,.45)">섀도우코어 별무리 농장</h1></div>
-<div class="text-xs font-bold text-[#b89cd9] tracking-widest my-2.5">✧ ✦ ✧</div>
-<p id="cloud-title" class="text-xs text-[#7a7fa3] mb-4"></p>
+<dialog id="cloud-dialog" aria-label="로그인"><div class="wrap">
+<div class="logo" aria-hidden="true">🌙</div><h1>SHADOW CORE</h1><p class="tag">YOUR ADVENTURE BEGINS HERE</p>
+<div class="card">
 <div id="cloud-out">
-<div id="cloud-login"><div class="bg-gradient-to-b from-[#f6f8ff] to-[#fcf6ff] border-2 border-[#dce3ff] rounded-3xl p-4 sm:p-5 mb-5 shadow-inner">
-<label for="cloud-email" class="block text-sm sm:text-base font-bold text-[#565d91] mb-3">✦ 용사님의 계정을 입력해주세요 ✦</label>
-<input id="cloud-email" type="email" placeholder="이메일" autocomplete="email" class="w-full px-5 py-3 rounded-full bg-white border-[2.5px] border-[#b8c8ff] text-center text-base font-bold text-[#44476a] placeholder-[#b2b8db] focus:outline-none focus:border-[#8fa5f7] shadow-sm">
-<input id="cloud-pw" type="password" placeholder="비밀번호" aria-label="비밀번호" autocomplete="current-password" class="w-full mt-2 px-5 py-2.5 rounded-full bg-white border-2 border-[#d8c9f4] text-center text-sm font-bold text-[#44476a] placeholder-[#b2b8db] focus:outline-none focus:border-[#a99be8] shadow-sm"></div>
-<button type="button" data-a="login" class="pill-btn w-full py-3.5 px-6 bg-gradient-to-r from-[#8cc8ff] via-[#b8b5ff] to-[#f4a7d6] text-white font-bold text-base shadow-[0_5px_0_#9ba8e8]">✦ 별무리 농장 로그인 ✦</button>
-<button type="button" data-a="toSignup" class="mt-4 text-xs font-bold underline text-[#6876a8] cursor-pointer">처음이에요, 회원가입</button></div>
-<div id="cloud-signup" hidden><div class="bg-gradient-to-b from-[#f6f8ff] to-[#fcf6ff] border-2 border-[#dce3ff] rounded-3xl p-4 sm:p-5 mb-5 shadow-inner">
-<label for="cloud-new-email" class="block text-sm sm:text-base font-bold text-[#565d91] mb-3">✦ 새 계정을 만들어주세요 ✦</label>
-<input id="cloud-new-email" type="email" placeholder="이메일" autocomplete="email" class="w-full px-5 py-3 rounded-full bg-white border-[2.5px] border-[#b8c8ff] text-center text-base font-bold text-[#44476a] placeholder-[#b2b8db] focus:outline-none focus:border-[#8fa5f7] shadow-sm">
-<input id="cloud-new-pw" type="password" placeholder="비밀번호 (6자 이상)" aria-label="비밀번호" autocomplete="new-password" class="w-full mt-2 px-5 py-2.5 rounded-full bg-white border-2 border-[#d8c9f4] text-center text-sm font-bold text-[#44476a] placeholder-[#b2b8db] focus:outline-none focus:border-[#a99be8] shadow-sm">
-<input id="cloud-new-pw2" type="password" placeholder="비밀번호 한 번 더" aria-label="비밀번호 확인" autocomplete="new-password" class="w-full mt-2 px-5 py-2.5 rounded-full bg-white border-2 border-[#d8c9f4] text-center text-sm font-bold text-[#44476a] placeholder-[#b2b8db] focus:outline-none focus:border-[#a99be8] shadow-sm"></div>
-<button type="button" data-a="signup" class="pill-btn w-full py-3.5 px-6 bg-gradient-to-r from-[#8cc8ff] via-[#b8b5ff] to-[#f4a7d6] text-white font-bold text-base shadow-[0_5px_0_#9ba8e8]">✦ 회원가입하기 ✦</button>
-<button type="button" data-a="toLogin" class="mt-4 text-xs font-bold underline text-[#6876a8] cursor-pointer">로그인으로 돌아가기</button></div>
+<div id="cloud-login"><h2 id="cloud-hello">어서와 용사님! 나 보러온구야ㅡ?</h2><p id="cloud-title"></p>
+<div class="field"><label for="cloud-email">이메일</label><input id="cloud-email" type="email" placeholder="가입한 이메일을 입력해 주세요" autocomplete="email"></div>
+<div class="field"><label for="cloud-pw">비밀번호</label><input id="cloud-pw" type="password" placeholder="비밀번호를 입력해 주세요" autocomplete="current-password"><button type="button" class="eye" data-a="eye">보기</button></div>
+<div class="row"><label><input id="cloud-remember" type="checkbox" checked>로그인 정보 기억하기</label><button type="button" class="pink" data-a="forgot">비밀번호 찾기</button></div>
+<button type="button" class="main" data-a="login">로그인하기 ✦</button></div>
+<div id="cloud-signup" hidden><h2>새 계정 만들기</h2><p style="margin:8px 0 22px;font-size:12px;color:#b4a9c6">계정을 만들고 어디서든 모험을 이어가자.</p>
+<div class="field"><label for="cloud-new-email">이메일</label><input id="cloud-new-email" type="email" placeholder="사용할 이메일을 입력해 주세요" autocomplete="email"></div>
+<div class="field"><label for="cloud-new-pw">비밀번호</label><input id="cloud-new-pw" type="password" placeholder="6자 이상 입력해 주세요" autocomplete="new-password"></div>
+<div class="field"><label for="cloud-new-pw2">비밀번호 확인</label><input id="cloud-new-pw2" type="password" placeholder="한 번 더 입력해 주세요" autocomplete="new-password"></div>
+<button type="button" class="main" data-a="signup">가입하기 ✦</button></div>
 </div>
-<div id="cloud-in"><p id="cloud-who" class="text-sm font-bold"></p></div>
+<div id="cloud-in"><p id="cloud-who"></p></div>
 <p id="cloud-status" role="status"></p>
-<button type="button" data-a="close" class="block mx-auto mt-3 text-xs underline text-[#8b92bd] cursor-pointer">닫기</button>
+<p class="foot" id="cloud-to-signup">아직 계정이 없나요? <button type="button" class="pink" data-a="toSignup">새 계정 만들기</button></p>
+<p class="foot" id="cloud-to-login" hidden>이미 계정이 있나요? <button type="button" class="pink" data-a="toLogin">로그인하기</button></p>
+</div>
+<button type="button" class="close" data-a="close">닫기</button>
 </div></dialog>
 `);
     const d = document.getElementById('cloud-dialog');
@@ -148,6 +178,8 @@
       const a = e.target.dataset.a;
       if (a === 'close') d.close();
       else if (a === 'login') login();
+      else if (a === 'forgot') status('비밀번호 찾기는 아직 준비 중이에요.');
+      else if (a === 'eye') { const i = document.getElementById('cloud-pw'), show = i.type === 'password'; i.type = show ? 'text' : 'password'; e.target.textContent = show ? '숨기기' : '보기'; }
       else if (a === 'signup') signup();
       else if (a === 'toSignup') view('signup');
       else if (a === 'toLogin') view('login');
@@ -166,7 +198,7 @@
     // 처음 온 사람은 로그인 창을 먼저(닫으면 닉네임 창), 기존 이용자 안내는 app.js의 UPDATE_NOTICE에 있어요.
     db.auth.getSession().then(({ data }) => {
       if (data.session) return;
-      if (isNew) openPanel('☁️ 로그인하고 시작하기', '로그인 없이 시작하기');
+      if (isNew) openPanel('로그인하고 모험을 시작해 보자.', '로그인 없이 시작하기');
     });
     // 게임의 첫 불러오기가 끝난 뒤에 동기화해요.
     setTimeout(() => {
