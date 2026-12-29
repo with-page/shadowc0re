@@ -17,7 +17,7 @@
   let user = null, ready = false, busy = false, unsynced = false;
 
   const meta = () => { try { return JSON.parse(localStorage.getItem(META)) || {}; } catch (e) { return {}; } };
-  const mark = rev => { unsynced = false; try { localStorage.setItem(META, JSON.stringify({ uid: user.id, rev, savedAt: state.savedAt })); } catch (e) {} };
+  const mark = rev => { unsynced = false; try { localStorage.setItem(META, JSON.stringify({ uid: user.id, rev, savedAt: state.savedAt })); } catch (e) {} publish().then(undefined, console.error); };
   const status = t => { const el = document.getElementById('cloud-status'); if (el) el.textContent = t; };
 
   // 평소에는 rev만 확인하고, 전체 데이터는 필요할 때만 받아요 (전송량 절약).
@@ -117,7 +117,100 @@
     status(data.session ? '가입 완료! 이제 로그인해주세요.' : '확인 메일의 링크를 누른 뒤 로그인해주세요.');
   }
 
+  // ---- 순위 ----
+  const TABS = [['stars_earned', '모은 별', '⭐'], ['stars_spent', '사용한 별', '⭐'], ['gold', '보유 골드', 'G'], ['gold_spent', '사용 골드', 'G']];
+  function publish() {
+    if (!user || !state.hasSetNickname || (typeof isAdminMode !== 'undefined' && isAdminMode)) return Promise.resolve();
+    const f = state.farm || {}, n = v => Math.max(0, Math.floor(Number(v) || 0));
+    return db.from('ranks').upsert({ user_id: user.id, nickname: String(state.nickname).slice(0, 30), stars_earned: n(f.totalStars),
+      stars_spent: n(f.totalStars - f.stars), gold: n(state.gold), gold_spent: n(state.totalSpent) });
+  }
+  async function showRank(i) {
+    const [col, , unit] = TABS[i], list = document.getElementById('rank-list');
+    const say = t => { list.textContent = t; };
+    document.querySelectorAll('#rank-dialog [data-tab]').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+    say('불러오는 중…');
+    await publish();
+    const { data, error } = await db.from('ranks').select('user_id,nickname,' + col).order(col, { ascending: false }).limit(20);
+    if (error) return say('순위를 불러오지 못했어요. 잠시 후 다시 열어주세요.');
+    if (!data.length) return say('아직 순위가 없어요.');
+    list.textContent = '';
+    const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+    const podium = el('div', 'podium'), rest = el('div', 'rest');
+    data.forEach((row, k) => {
+      const item = el('div', (k < 3 ? 'top p' + (k + 1) : 'line') + (row.user_id === user.id ? ' me' : ''));
+      // 닉네임은 textContent로만 넣어요.
+      item.append(el('i', '', k < 3 ? ['👑', '🥈', '🥉'][k] : k + 1), el('span', 'name', row.nickname), el('em', '', Number(row[col]).toLocaleString() + ' ' + unit));
+      if (k < 3) item.append(el('u', '', k + 1));
+      (k < 3 ? podium : rest).append(item);
+    });
+    list.append(podium, rest);
+  }
+  function initRank() {
+    const gold = document.getElementById('display-gold').parentElement, box = document.createElement('div');
+    box.className = 'shrink-0 self-end flex flex-col items-center gap-1';
+    gold.replaceWith(box);
+    box.innerHTML = '<button type="button" id="rank-btn" title="순위 보기" aria-label="순위 보기" class="text-xl cursor-pointer active:scale-90">🏆</button>';
+    box.appendChild(gold);
+    document.body.insertAdjacentHTML('beforeend', `<style>
+#rank-dialog{--card:#fff;--edge:#cfd8ff;--ink:#44476a;--mute:#7a7fa3;--soft:#f5f6ff;--me:#f3edff;--head:linear-gradient(160deg,#e2f2ff,#f0eaff 55%,#ffe9f5);margin:auto;width:min(380px,calc(100vw - 28px));max-height:calc(100% - 24px);padding:0;border:3px solid var(--edge);border-radius:30px;background:var(--card);color:var(--ink);text-align:center;box-shadow:0 8px 0 rgba(169,184,245,.35),0 24px 60px rgba(63,70,117,.35)}
+html.dark #rank-dialog{--card:#161827;--edge:#343c6b;--ink:#dfe2f5;--mute:#a3a8cc;--soft:#1f2238;--me:#2d2a4d;--head:linear-gradient(160deg,#1d2942,#27233f 55%,#38243a)}
+#rank-dialog::backdrop{background:rgba(40,44,80,.6);backdrop-filter:blur(5px)}
+#rank-dialog header{position:relative;padding:22px 18px 16px;background:var(--head)}
+#rank-dialog header b{display:block;font-size:20px}
+#rank-dialog header small{display:block;margin-top:3px;font-size:11px;color:var(--mute)}
+#rank-dialog header button{position:absolute;top:12px;right:12px;width:30px;height:30px;border:0;border-radius:50%;background:var(--card);color:var(--mute);cursor:pointer}
+#rank-dialog nav{display:flex;margin:14px 14px 0;padding:4px;gap:2px;border-radius:999px;background:var(--soft)}
+#rank-dialog nav button{flex:1;padding:8px 0;border:0;border-radius:999px;background:none;color:var(--mute);font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
+#rank-dialog nav [aria-pressed=true]{background:linear-gradient(90deg,#8cc8ff,#b8b5ff,#f4a7d6);color:#fff;box-shadow:0 3px 8px rgba(150,150,230,.45)}
+#rank-list{min-height:220px;max-height:52vh;overflow-y:auto;padding:14px;font-size:13px;color:var(--mute)}
+#rank-list i,#rank-list em,#rank-list u{font-style:normal;text-decoration:none}
+#rank-list .name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:700}
+#rank-list .podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin-bottom:12px}
+#rank-list .top{display:flex;flex-direction:column;align-items:center;width:32%;min-width:0;gap:3px}
+#rank-list .top i{font-size:26px}
+#rank-list .top em{font-size:11px}
+#rank-list .top u{display:grid;place-items:center;width:100%;margin-top:4px;border-radius:16px 16px 6px 6px;color:#fff;font-size:22px;font-weight:800}
+#rank-list .p1{order:2}#rank-list .p2{order:1}#rank-list .p3{order:3}
+#rank-list .p1 i{font-size:34px}
+#rank-list .p1 u{height:74px;background:linear-gradient(#ffd978,#f2b84b)}
+#rank-list .p2 u{height:54px;background:linear-gradient(#c5d3f5,#9fb0e0)}
+#rank-list .p3 u{height:42px;background:linear-gradient(#f4c3a6,#dc9a78)}
+#rank-list .top.me u{border-width:2px;box-shadow:0 0 12px rgba(196,181,253,.6)}
+#rank-list .line{display:flex;align-items:center;gap:10px;margin-top:6px;padding:10px 14px;border-radius:16px;background:var(--soft);text-align:left}
+#rank-list .line i{width:20px;text-align:center;font-weight:800}
+#rank-list .line .name{flex:1}
+#rank-list .line em{color:var(--ink)}
+#rank-list .line.me{background:var(--me);box-shadow:inset 0 0 0 2px #b8b5ff}
+#rank-dialog,html.dark #rank-dialog{--card:#0d0e1a;--edge:#2b2e4d;--ink:#eef0ff;--mute:#9a9ec4;--soft:rgba(255,255,255,.05);--me:rgba(184,181,255,.16);--head:transparent;background:#0d0e1a;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+#rank-dialog::backdrop{background:rgba(5,6,14,.78)}
+#rank-list .top u{border:1px solid;box-shadow:none}
+#rank-list .p1 u{background:rgba(255,217,120,.18);border-color:rgba(255,217,120,.55);color:#ffd978}
+#rank-list .p2 u{background:rgba(159,190,255,.16);border-color:rgba(159,190,255,.5);color:#a9c4ff}
+#rank-list .p3 u{background:rgba(244,167,214,.15);border-color:rgba(244,167,214,.48);color:#f4a7d6}
+#rank-list .name{--g:#c4b5fd,#a5b4fc,#7dd3fc;background:linear-gradient(100deg,var(--g),#fff,var(--g));background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:rank-shine 2.8s linear infinite}
+#rank-list .p1 .name{--g:#ffd978,#ffb86b,#fff0b3}
+#rank-list .p2 .name{--g:#7dd3fc,#a5b4fc,#c4b5fd}
+#rank-list .p3 .name{--g:#f9a8d4,#d8b4fe,#a5b4fc}
+#rank-list .line:nth-child(3n+2) .name{--g:#bef264,#86efac,#5eead4}
+#rank-list .line:nth-child(3n) .name{--g:#99f6e4,#5eead4,#67e8f9}
+#rank-list .top .name::after{content:" ✦";-webkit-text-fill-color:#fff;animation:rank-twinkle 1.4s ease-in-out infinite;display:inline}
+@keyframes rank-shine{from{background-position:100% 0}to{background-position:-120% 0}}
+@keyframes rank-twinkle{50%{-webkit-text-fill-color:transparent}}
+@media (prefers-reduced-motion:reduce){#rank-list .name,#rank-list .name::after{animation:none!important}}
+</style><dialog id="rank-dialog" aria-label="별무리 순위"><header><b>🌌 별무리 은하 순위</b><small>✦ 은하에서 가장 빛나는 용사님 20명 ✦</small><button type="button" data-close aria-label="닫기">✕</button></header>
+<nav>${TABS.map((t, k) => `<button type="button" data-tab="${k}">${t[1]}</button>`).join('')}</nav><div id="rank-list"></div></dialog>`);
+    const d = document.getElementById('rank-dialog');
+    d.addEventListener('click', e => { if (e.target.dataset.tab) showRank(+e.target.dataset.tab); else if ('close' in e.target.dataset) d.close(); });
+    document.getElementById('rank-btn').addEventListener('click', () => {
+      if (!db) return showToast('서버 설정이 필요해요.');
+      if (!user) return openPanel('순위는 로그인하면 볼 수 있어요.');
+      d.showModal(); showRank(0);
+    });
+  }
+
   window.addEventListener('DOMContentLoaded', () => {
+    initRank();
     document.body.insertAdjacentHTML('beforeend', `
 <style>
 #cloud-dialog{--page:linear-gradient(160deg,#eef5ff,#f7f0ff 55%,#fff0f8);--card:#fff;--edge:#cfd8ff;--line:#b8c8ff;--input:#fff;--ink:#44476a;--mute:#7a7fa3;--hint:#b2b8db;--pink:#c4558f;--note:#f3edff;--logo:linear-gradient(135deg,#e2f2ff,#f4eaff,#ffe6f5);--btn:linear-gradient(90deg,#8cc8ff,#b8b5ff,#f4a7d6);--drop:#9ba8e8;--shade:rgba(169,184,245,.35);width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:32px 16px;border:0;overflow-y:auto;color:var(--ink);background:var(--page);text-align:center}
