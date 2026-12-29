@@ -67,25 +67,42 @@
     busy = false;
   }
 
+  function view(name) {
+    document.getElementById('cloud-login').hidden = name !== 'login';
+    document.getElementById('cloud-signup').hidden = name !== 'signup';
+    status('');
+  }
   function openPanel(title, closeText) {
     if (!db) return showToast('cloud-config.js에 Supabase 값을 먼저 넣어주세요.');
     const d = document.getElementById('cloud-dialog');
     d.querySelector('#cloud-out').hidden = !!user;
     d.querySelector('#cloud-in').hidden = !user;
     d.querySelector('#cloud-who').textContent = user ? user.email : '';
-    d.querySelector('b').textContent = title || '☁️ 서버 저장';
+    d.querySelector('#cloud-title').textContent = title || '로그인하면 다른 기기에서도 이어 할 수 있어요';
+    view('login');
     d.querySelector('[data-a="close"]').textContent = closeText || '닫기';
     if (!d.open) d.showModal();
   }
-  async function auth(kind) {
-    const email = document.getElementById('cloud-email').value.trim();
-    const password = document.getElementById('cloud-pw').value;
-    if (!email || password.length < 6) return status('이메일과 6자 이상 비밀번호를 입력해주세요.');
+  const val = id => document.getElementById(id).value;
+  async function login() {
+    const email = val('cloud-email').trim(), password = val('cloud-pw');
+    if (!email || !password) return status('이메일과 비밀번호를 입력해주세요.');
     status('확인 중…');
-    const { data, error } = await db.auth[kind]({ email, password });
-    if (error) return status('실패: ' + error.message);
-    if (!data.session) return status('가입 확인 메일을 열어본 뒤 로그인해주세요.');
-    status('저장 데이터를 확인하는 중…');
+    const { error } = await db.auth.signInWithPassword({ email, password });
+    status(error ? '로그인 실패: 이메일과 비밀번호를 확인해주세요.' : '저장 데이터를 확인하는 중…');
+  }
+  async function signup() {
+    const email = val('cloud-new-email').trim(), password = val('cloud-new-pw');
+    if (!email || password.length < 6) return status('이메일과 6자 이상 비밀번호를 입력해주세요.');
+    if (password !== val('cloud-new-pw2')) return status('비밀번호가 서로 달라요.');
+    status('가입 중…');
+    // 가입만 하고 로그인은 유지하지 않는 별도 연결을 써요.
+    const temp = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'shasha_signup' } });
+    const { data, error } = await temp.auth.signUp({ email, password });
+    if (error) return status('가입 실패: ' + error.message);
+    view('login');
+    document.getElementById('cloud-email').value = email;
+    status(data.session ? '가입 완료! 이제 로그인해주세요.' : '확인 메일의 링크를 누른 뒤 로그인해주세요.');
   }
 
   window.addEventListener('DOMContentLoaded', () => {
@@ -93,37 +110,47 @@
 <style>
 #cloud-dialog{margin:auto;width:min(28rem,calc(100vw - 32px));max-height:calc(100% - 24px);padding:0 0 12px;border:0;background:transparent;overflow-y:auto}
 #cloud-dialog::backdrop{background:rgba(63,70,117,.45);backdrop-filter:blur(4px)}
-#cloud-dialog b{word-break:keep-all}
+#cloud-dialog [hidden]{display:none}
 #cloud-status{font-size:12px;margin-top:10px;color:#b2578a}
 #cloud-status:empty{display:none}
 </style>
 <dialog id="cloud-dialog"><div class="pastel-card p-6 sm:p-8 text-center overflow-hidden">
 <span class="absolute top-3.5 left-4 text-sm text-[#a9b8f5]">✦</span><span class="absolute top-3.5 right-4 text-sm text-[#eab4d8]">✦</span><span class="absolute bottom-3.5 left-4 text-sm text-[#eab4d8]">✦</span><span class="absolute bottom-3.5 right-4 text-sm text-[#a9b8f5]">✦</span>
 <div class="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-gradient-to-r from-[#eef5ff] via-[#f7f0ff] to-[#fff0f8] border-2 border-[#c7d4ff] text-xs font-bold text-[#6876c9] shadow-sm mb-4">✦ SHADOWCORE STAR FARM ✦</div>
-<div class="w-20 h-20 mx-auto mb-3 rounded-full bg-gradient-to-br from-[#e2f2ff] via-[#f4eaff] to-[#ffe6f5] border-[3px] border-[#b8c8ff] shadow-[0_6px_18px_rgba(169,184,245,0.45)] flex items-center justify-center text-4xl box-float" aria-hidden="true">🌙</div>
-<b class="block text-xl font-bold text-[#44476a]"></b>
+<div class="w-20 h-20 mx-auto mb-3 rounded-full bg-gradient-to-br from-[#e2f2ff] via-[#f4eaff] to-[#ffe6f5] border-[3px] border-[#b8c8ff] shadow-[0_6px_18px_rgba(169,184,245,0.45)] flex items-center justify-center text-4xl box-float" aria-hidden="true">🌟</div>
+<div class="mb-2"><div class="text-sm sm:text-base font-bold text-[#7c89d6] tracking-wide mb-0.5">[섀도우코어]</div>
+<h1 class="text-2xl sm:text-3xl font-bold text-[#44476a]" style="text-shadow:0 2px 0 #dce3ff,0 4px 10px rgba(169,184,245,.45)">섀도우코어 별무리 농장</h1></div>
 <div class="text-xs font-bold text-[#b89cd9] tracking-widest my-2.5">✧ ✦ ✧</div>
-<p class="text-xs text-[#7a7fa3] mb-4">어느 기기에서든 별무리 농장을 이어서 가꿔요</p>
+<p id="cloud-title" class="text-xs text-[#7a7fa3] mb-4"></p>
 <div id="cloud-out">
-<div class="bg-gradient-to-b from-[#f6f8ff] to-[#fcf6ff] border-2 border-[#dce3ff] rounded-3xl p-4 mb-5 shadow-inner">
-<label for="cloud-email" class="block text-sm font-bold text-[#565d91] mb-3">✦ 용사님의 계정을 입력해주세요 ✦</label>
+<div id="cloud-login"><div class="bg-gradient-to-b from-[#f6f8ff] to-[#fcf6ff] border-2 border-[#dce3ff] rounded-3xl p-4 sm:p-5 mb-5 shadow-inner">
+<label for="cloud-email" class="block text-sm sm:text-base font-bold text-[#565d91] mb-3">✦ 용사님의 계정을 입력해주세요 ✦</label>
 <input id="cloud-email" type="email" placeholder="이메일" autocomplete="email" class="w-full px-5 py-3 rounded-full bg-white border-[2.5px] border-[#b8c8ff] text-center text-base font-bold text-[#44476a] placeholder-[#b2b8db] focus:outline-none focus:border-[#8fa5f7] shadow-sm">
-<input id="cloud-pw" type="password" placeholder="비밀번호 (6자 이상)" aria-label="비밀번호" autocomplete="current-password" class="w-full mt-2 px-5 py-3 rounded-full bg-white border-2 border-[#d8c9f4] text-center text-base font-bold text-[#44476a] placeholder-[#b2b8db] focus:outline-none focus:border-[#a99be8] shadow-sm">
-</div>
-<button type="button" data-a="signInWithPassword" class="pill-btn w-full py-3.5 px-6 bg-gradient-to-r from-[#8cc8ff] via-[#b8b5ff] to-[#f4a7d6] text-white font-bold text-base shadow-[0_5px_0_#9ba8e8]">✦ 로그인하기 ✦</button>
-<button type="button" data-a="signUp" class="w-full mt-4 py-2.5 rounded-full bg-[#eef5ff] border-2 border-[#c7d4ff] text-sm font-bold text-[#4e5ea8] cursor-pointer">처음이에요, 회원가입</button>
+<input id="cloud-pw" type="password" placeholder="비밀번호" aria-label="비밀번호" autocomplete="current-password" class="w-full mt-2 px-5 py-2.5 rounded-full bg-white border-2 border-[#d8c9f4] text-center text-sm font-bold text-[#44476a] placeholder-[#b2b8db] focus:outline-none focus:border-[#a99be8] shadow-sm"></div>
+<button type="button" data-a="login" class="pill-btn w-full py-3.5 px-6 bg-gradient-to-r from-[#8cc8ff] via-[#b8b5ff] to-[#f4a7d6] text-white font-bold text-base shadow-[0_5px_0_#9ba8e8]">✦ 별무리 농장 로그인 ✦</button>
+<button type="button" data-a="toSignup" class="mt-4 text-xs font-bold underline text-[#6876a8] cursor-pointer">처음이에요, 회원가입</button></div>
+<div id="cloud-signup" hidden><div class="bg-gradient-to-b from-[#f6f8ff] to-[#fcf6ff] border-2 border-[#dce3ff] rounded-3xl p-4 sm:p-5 mb-5 shadow-inner">
+<label for="cloud-new-email" class="block text-sm sm:text-base font-bold text-[#565d91] mb-3">✦ 새 계정을 만들어주세요 ✦</label>
+<input id="cloud-new-email" type="email" placeholder="이메일" autocomplete="email" class="w-full px-5 py-3 rounded-full bg-white border-[2.5px] border-[#b8c8ff] text-center text-base font-bold text-[#44476a] placeholder-[#b2b8db] focus:outline-none focus:border-[#8fa5f7] shadow-sm">
+<input id="cloud-new-pw" type="password" placeholder="비밀번호 (6자 이상)" aria-label="비밀번호" autocomplete="new-password" class="w-full mt-2 px-5 py-2.5 rounded-full bg-white border-2 border-[#d8c9f4] text-center text-sm font-bold text-[#44476a] placeholder-[#b2b8db] focus:outline-none focus:border-[#a99be8] shadow-sm">
+<input id="cloud-new-pw2" type="password" placeholder="비밀번호 한 번 더" aria-label="비밀번호 확인" autocomplete="new-password" class="w-full mt-2 px-5 py-2.5 rounded-full bg-white border-2 border-[#d8c9f4] text-center text-sm font-bold text-[#44476a] placeholder-[#b2b8db] focus:outline-none focus:border-[#a99be8] shadow-sm"></div>
+<button type="button" data-a="signup" class="pill-btn w-full py-3.5 px-6 bg-gradient-to-r from-[#8cc8ff] via-[#b8b5ff] to-[#f4a7d6] text-white font-bold text-base shadow-[0_5px_0_#9ba8e8]">✦ 회원가입하기 ✦</button>
+<button type="button" data-a="toLogin" class="mt-4 text-xs font-bold underline text-[#6876a8] cursor-pointer">로그인으로 돌아가기</button></div>
 </div>
 <div id="cloud-in"><p id="cloud-who" class="text-sm font-bold"></p></div>
 <p id="cloud-status" role="status"></p>
-<button type="button" data-a="close" class="mt-3 text-xs underline text-[#8b92bd] cursor-pointer">닫기</button>
+<button type="button" data-a="close" class="block mx-auto mt-3 text-xs underline text-[#8b92bd] cursor-pointer">닫기</button>
 </div></dialog>
 `);
     const d = document.getElementById('cloud-dialog');
-    d.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT') auth('signInWithPassword'); });
+    d.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT') { e.preventDefault(); e.target.closest('#cloud-signup') ? signup() : login(); } });
     d.addEventListener('click', async e => {
       const a = e.target.dataset.a;
       if (a === 'close') d.close();
-      else if (a) auth(a);
+      else if (a === 'login') login();
+      else if (a === 'signup') signup();
+      else if (a === 'toSignup') view('signup');
+      else if (a === 'toLogin') view('login');
     });
     const headerBtn = document.getElementById('cloud-header-btn');
     headerBtn.addEventListener('click', () => openPanel());
