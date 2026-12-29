@@ -91,17 +91,41 @@
   window.addEventListener('DOMContentLoaded', () => {
     document.body.insertAdjacentHTML('beforeend', `
 <style>
-#cloud-dialog{margin:auto;width:min(320px,90vw);border:2px solid #d5deff;border-radius:20px;padding:20px;background:#fff;color:#44476a}
-html.dark #cloud-dialog{background:#1d1e2b;color:#dcdff5;border-color:#3a3e5c}
-#cloud-dialog input,#cloud-dialog button{width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1px solid #c7d4ff;background:transparent;color:inherit}
-#cloud-status{font-size:12px;margin-top:8px}
+#cloud-dialog{margin:auto;width:min(340px,calc(100vw - 32px));padding:0;border:3px solid #cfd8ff;border-radius:28px;background:#fff;color:#44476a;box-shadow:0 8px 0 #b9c3ee,0 20px 50px rgba(63,70,117,.3);text-align:center}
+#cloud-dialog::backdrop{background:rgba(63,70,117,.5);backdrop-filter:blur(4px)}
+#cloud-dialog .sky{padding:22px 20px 16px;background:linear-gradient(160deg,#dcefff,#ece6ff 55%,#ffe6f2);border-bottom:2px dashed #cfd8ff}
+#cloud-dialog .moon{font-size:42px;line-height:1;margin-bottom:8px}
+#cloud-dialog b{display:block;font-size:17px;line-height:1.45;word-break:keep-all}
+#cloud-dialog .sky p{margin-top:6px;font-size:12px;color:#737aa8;word-break:keep-all}
+#cloud-dialog .body{padding:16px 20px 18px}
+#cloud-dialog input,#cloud-dialog button{width:100%;margin-top:8px;padding:12px 16px;border-radius:999px;font-size:14px;cursor:pointer}
+#cloud-dialog input{border:2px solid #dfe4fb;background:#f8f9ff;color:inherit;cursor:text;font-size:16px}
+#cloud-dialog input:focus{outline:none;border-color:#a99be8;background:#fff}
+#cloud-dialog button{font-weight:700;border:2px solid #c7d4ff;background:#eef5ff;color:#4e5ea8}
+#cloud-dialog button:active{transform:translateY(2px)}
+#cloud-dialog button:focus-visible{outline:3px solid #a99be8;outline-offset:2px}
+#cloud-dialog .main{margin-top:14px;border:0;background:linear-gradient(90deg,#8fc8ff,#a9a4ff,#eca0cf);color:#fff;box-shadow:0 4px 0 #8b86cf}
+#cloud-dialog .skip{margin-top:10px;padding:6px;border:0;background:none;font-size:12px;font-weight:400;text-decoration:underline;color:#8b92bd}
+#cloud-status{font-size:12px;margin-top:10px;color:#b2578a}
+#cloud-status:empty{display:none}
+html.dark #cloud-dialog{background:#1d1e2b;color:#dcdff5;border-color:#3a3e5c;box-shadow:0 8px 0 #2a2d44}
+html.dark #cloud-dialog .sky{background:linear-gradient(160deg,#1f2a40,#282443 55%,#35243a);border-color:#3a3e5c}
+html.dark #cloud-dialog .sky p,html.dark #cloud-dialog .skip{color:#a3a8cc}
+html.dark #cloud-dialog input,html.dark #cloud-dialog input:focus{background:#262839}
+html.dark #cloud-dialog input{border-color:#3a3e5c}
+html.dark #cloud-dialog button:not(.main):not(.skip){background:#262a40;border-color:#444b72;color:#c3cbf5}
 </style>
-<dialog id="cloud-dialog"><b>☁️ 서버 저장</b>
-<div id="cloud-out"><input id="cloud-email" type="email" placeholder="이메일" autocomplete="email"><input id="cloud-pw" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="current-password">
-<button type="button" data-a="signInWithPassword">로그인</button><button type="button" data-a="signUp">회원가입</button></div>
+<dialog id="cloud-dialog">
+<div class="sky"><div class="moon" aria-hidden="true">🌙✨</div><b></b><p>어느 기기에서든 내 별무리 농장을 이어서 가꿔요</p></div>
+<div class="body">
+<div id="cloud-out"><input id="cloud-email" type="email" placeholder="💌 이메일" aria-label="이메일" autocomplete="email"><input id="cloud-pw" type="password" placeholder="🔒 비밀번호 (6자 이상)" aria-label="비밀번호" autocomplete="current-password">
+<button type="button" class="main" data-a="signInWithPassword">로그인</button><button type="button" data-a="signUp">처음이에요, 회원가입</button></div>
 <div id="cloud-in"><p id="cloud-who"></p></div>
-<p id="cloud-status"></p><button type="button" data-a="close">닫기</button></dialog>`);
+<p id="cloud-status" role="status"></p><button type="button" class="skip" data-a="close">닫기</button>
+</div></dialog>
+`);
     const d = document.getElementById('cloud-dialog');
+    d.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT') auth('signInWithPassword'); });
     d.addEventListener('click', async e => {
       const a = e.target.dataset.a;
       if (a === 'close') d.close();
