@@ -14,10 +14,10 @@
     };
   }
   const db = (SUPABASE_URL && SUPABASE_KEY && window.supabase) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storage: keep() } }) : null;
-  let user = null, ready = false, busy = false, unsynced = false;
+  let user = null, ready = false, busy = false, unsynced = false, tabRev = 0; // tabRev: 이 탭이 마지막으로 맞춘 버전
 
   const meta = () => { try { return JSON.parse(localStorage.getItem(META)) || {}; } catch (e) { return {}; } };
-  const mark = rev => { unsynced = false; try { localStorage.setItem(META, JSON.stringify({ uid: user.id, rev, savedAt: state.savedAt })); } catch (e) {} publish().then(undefined, console.error); };
+  const mark = rev => { unsynced = false; tabRev = rev; try { localStorage.setItem(META, JSON.stringify({ uid: user.id, rev, savedAt: state.savedAt })); } catch (e) {} publish().then(undefined, console.error); };
   const status = t => { const el = document.getElementById('cloud-status'); if (el) el.textContent = t; };
 
   // 평소에는 rev만 확인하고, 전체 데이터는 필요할 때만 받아요 (전송량 절약).
@@ -26,7 +26,15 @@
     if (error) throw error;
     return data;
   }
+  // 누적 기록은 줄어들 수 없어요. 서버보다 적으면 초기화됐거나 잃어버린 데이터예요.
+  const behind = d => [x => x.farm && x.farm.totalStars, x => x.totalPulls, x => x.totalSpent]
+    .some(f => (Number(f(state)) || 0) < (Number(f(d)) || 0));
+  // 서버 쪽 누적 기록이 더 적으면, 묻지 않고 덮어쓰지 않아요.
+  const ahead = d => [x => x.farm && x.farm.totalStars, x => x.totalPulls, x => x.totalSpent]
+    .some(f => (Number(f(state)) || 0) > (Number(f(d)) || 0));
+  const take = async full => ahead(full.data) ? choose(full) : useServer(full);
   function useServer(row) {
+    try { localStorage.setItem('shasha_before_sync', JSON.stringify(state)); } catch (e) {} // 덮기 전 비상 백업
     state = createDefaultState();
     applyParsedState(row.data);
     ensureFarmState();
@@ -61,14 +69,16 @@
         if (!m.uid || mine || isPristineState() || confirm('이 기기의 진행 데이터(다른 계정에서 사용)를 새 계정에 저장할까요?')) ready = await upload(0);
         else await db.auth.signOut();
       } else if (ready) {
-        if (row.rev === m.rev) await upload(row.rev);
+        if (row.rev === tabRev) await upload(row.rev);
         else if (unsynced) await choose(await fetchRow('data,rev'));
-        else useServer(await fetchRow('data,rev'));
-      } else if (mine && row.rev === m.rev) {
-        ready = await upload(row.rev);
-      } else if (isPristineState() || (mine && bootAt <= m.savedAt + 5000)) {
-        useServer(await fetchRow('data,rev'));
-      } else await choose(await fetchRow('data,rev'));
+        else await take(await fetchRow('data,rev'));
+      } else {
+        const full = await fetchRow('data,rev');
+        if (isPristineState()) useServer(full);
+        else if (mine && full.rev === m.rev && !behind(full.data)) ready = await upload(full.rev);
+        else if (mine && full.rev !== m.rev && bootAt <= m.savedAt + 5000) await take(full);
+        else await choose(full);
+      }
     } catch (e) {
       console.error(e); unsynced = ready; status('서버 저장 실패 · 잠시 후 다시 시도해요');
     }
